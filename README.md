@@ -15,7 +15,11 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **PDF** (fase 2): comprimir, separar, juntar e imagens → PDF, tudo no navegador. Código do `pdfcompressor`, isolado em `public/modulos/pdf`.
 - **Vagas** (fase 2): perfil com o CV, busca no Google Jobs com IA, quadro de candidaturas, CV sob medida, copiloto e aprendizados das reprovações. Código do `vagascesar`, com tabelas `vaga_*`.
 - **Mentimeter** (fase 3): criar enquetes (múltipla escolha, nuvem de palavras, escala 1–5), apresentar em tela cheia com QR code e o público votar pelo celular em `/m/CÓDIGO`, sem login. Ao vivo pelo Supabase Realtime. Código do `mentimeter`, com tabelas `ment_*`.
-- Os outros módulos aparecem no menu com a página "em migração".
+- **Vídeos** (fase 3): tema → roteiro → personagem → cenas com juiz → trilha e narração → MP4, acompanhando ao vivo; séries com "continuar o enredo". Roda no Workflow da Vercel. Código do `estudio-ia`.
+- **Modelos 3D** (fase 3): foto ou texto → .glb com textura, no fal.ai (TRELLIS.2) ou na sua GPU (RunPod). Código do `estudio-ia`.
+- **Imagens** (fase 3): texto e referências → imagem (Nano Banana Pro ou FLUX), com galeria.
+- **Biblioteca**: tudo o que você gerou num lugar só.
+- Só falta o Agente supervisor (fase 4).
 
 ## Colocar no ar
 
@@ -36,6 +40,9 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → anon public key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → service_role key (secreta, só no servidor). Necessária para o Mentimeter |
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys. Obrigatória para o Vagas; a captura funciona sem ela, com regras simples |
+| `FAL_KEY` | fal.ai → Keys. Obrigatória para Vídeos, Imagens e 3D |
+| `BLOB_READ_WRITE_TOKEN` | Opcional: Vercel → Storage → Blob (guarda os vídeos para sempre) |
+| `RUNPOD_API_KEY`, `RUNPOD_3D_ENDPOINT_ID` | Opcional: 3D na sua GPU |
 | `SERPAPI_KEY` | serpapi.com (plano grátis ~100 buscas/mês). Sem ela, a busca de vagas roda em modo demo |
 
 3. **Deploy**.

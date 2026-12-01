@@ -34,7 +34,7 @@ Rotas públicas futuras (sem login, com token próprio): `/m/[codigo]` para o p�
 ## Fases
 1. **Base** (pronto): login, menu, captura e tarefas, Patrimônio com importação da planilha.
 2. **Ferramentas e carreira:** PDF (pronto, isolado em `public/modulos/pdf`), Vagas (pronto, `app/(studio)/vagas` + `app/api/vagas` + `lib/vagas`). O módulo Currículo foi descartado: o CV sob medida do Vagas cobre o uso.
-3. **Criação:** Mentimeter (pronto: telas em `components/mentimeter` com adaptadores em `lib/mentimeter`, API em `app/api/mentimeter`, público em `/m`), Vídeos, Imagens e 3D (`estudio-ia`), Biblioteca única e fila de geração única com teto de gasto mensal.
+3. **Criação:** Mentimeter (pronto: telas em `components/mentimeter` com adaptadores em `lib/mentimeter`, API em `app/api/mentimeter`, público em `/m`), Vídeos e 3D (prontos: `app/(studio)/video`, `app/(studio)/3d`, `app/api/video`, `app/api/3d`, `lib/estudio`, `workflows/make-video`), Imagens (pronto, novo: `app/(studio)/imagem`, `app/api/imagem`) e Biblioteca (pronta). Pendente: fila de geração única no Início e teto de gasto mensal.
 4. **Agente supervisor:** um supervisor com agentes por módulo (patrimônio, mercado, carreira, estúdio, agenda) que lê o banco e propõe ações para aprovação.
 
 ## Como um módulo trazido de outro repositório entra

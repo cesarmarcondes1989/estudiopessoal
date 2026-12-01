@@ -99,3 +99,24 @@ h1, h2, h3, .num { font-family: var(--font-display); letter-spacing: -.02em; lin
   .mod-vagas { --color-white: #fff; --color-ink: #0f1e3d; --color-muted: #4a5875; --color-line: #d6deeb; --color-brand: #1d4ed8; --color-brand-deep: #1e3a8a; --color-chip: #e0eaff; }
   .mod-vagas .print-only-sheet { color: #0f1e3d; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
 }
+
+/* Vídeos e 3D (estudio-ia): o original era claro em tons de azul. Aqui a mesma escala
+   vira o painel escuro do Studio: fundos "blue-50/100" escurecem e textos "blue-900/950" clareiam. */
+.mod-estudio {
+  --color-blue-50: #18255a; --color-blue-100: #25356f; --color-blue-200: #34488f; --color-blue-300: #4559a8;
+  --color-blue-400: #6f86d9; --color-blue-500: #4fc1c6; --color-blue-600: #3b4fd8; --color-blue-700: #9fb2ff;
+  --color-blue-800: #c3cfff; --color-blue-900: #dfe5ff; --color-blue-950: #eef1fb;
+  --color-sky-100: #12305a; --color-sky-500: #4fc1c6; --color-sky-700: #8fdde0;
+  --color-emerald-100: #123b33; --color-emerald-700: #5fd39a;
+  --color-amber-700: #f7e463; --color-indigo-700: #b3c0ff;
+  --color-red-50: #3a1a22; --color-red-700: #ff8a73;
+}
+.mod-estudio .bg-white, .mod-estudio .bg-white\/85, .mod-estudio .bg-white\/90 { background-color: var(--color-bg2); }
+.mod-estudio .card { box-shadow: none; backdrop-filter: none; }
+.mod-estudio .label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--color-mut); }
+.mod-estudio .input { width: 100%; border-radius: 12px; border: 1px solid var(--color-line-strong); background: var(--color-bg); padding: 8px 12px; font-size: 14px; color: var(--color-ink); outline: none; }
+.mod-estudio .input:focus { border-color: var(--color-teal); }
+.mod-estudio .chip { display: inline-block; }
+.mod-estudio .chip-off { border-color: var(--color-line-strong); background: var(--color-bg2); color: var(--color-ink); }
+.mod-estudio .chip-off:hover { border-color: var(--color-teal); }
+.mod-estudio .to-white { --tw-gradient-to: var(--color-bg2); }
