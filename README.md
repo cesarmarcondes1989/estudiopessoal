@@ -14,6 +14,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **Patrimônio:** total, líquido, fixo, meses de liberdade, gráfico com previsão até a meta, de quem é, contas, metas por ano, simulador de rescisão, SELIC/dólar/euro automáticos e milhas. **Fechar o mês** grava o saldo de cada conta. **Importar da planilha** traz o histórico da planilha antiga.
 - **PDF** (fase 2): comprimir, separar, juntar e imagens → PDF, tudo no navegador. Código do `pdfcompressor`, isolado em `public/modulos/pdf`.
 - **Vagas** (fase 2): perfil com o CV, busca no Google Jobs com IA, quadro de candidaturas, CV sob medida, copiloto e aprendizados das reprovações. Código do `vagascesar`, com tabelas `vaga_*`.
+- **Mentimeter** (fase 3): criar enquetes (múltipla escolha, nuvem de palavras, escala 1–5), apresentar em tela cheia com QR code e o público votar pelo celular em `/m/CÓDIGO`, sem login. Ao vivo pelo Supabase Realtime. Código do `mentimeter`, com tabelas `ment_*`.
 - Os outros módulos aparecem no menu com a página "em migração".
 
 ## Colocar no ar
@@ -33,6 +34,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → anon public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → service_role key (secreta, só no servidor). Necessária para o Mentimeter |
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys. Obrigatória para o Vagas; a captura funciona sem ela, com regras simples |
 | `SERPAPI_KEY` | serpapi.com (plano grátis ~100 buscas/mês). Sem ela, a busca de vagas roda em modo demo |
 

@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Renova a sessão do Supabase a cada requisição e manda quem não está logado para /login.
-// Rotas públicas (sem login): /login e /auth. Futuras: /m/* (público do Mentimeter), /e/* (links do estoque).
-const PUBLICAS = ["/login", "/auth"];
+// Rotas públicas (sem login): /login, /auth, /m/* (público do Mentimeter) e a API do
+// Mentimeter (ela mesma exige login nas ações do apresentador).
+const PUBLICAS = ["/login", "/auth", "/m", "/api/mentimeter"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
