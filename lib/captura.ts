@@ -20,8 +20,7 @@ const hojeISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Americ
 // ── Regras simples: usadas sem ANTHROPIC_API_KEY ou se o Claude falhar ──
 const REGRAS: [RegExp, Destino, string][] = [
   [/aport|invest|resgat|saldo|tesouro|\bxp\b|btg|dividend/i, "Patrimônio", "Lançamento na conta"],
-  [/vaga|recrutador|entrevista|candidat|proposta/i, "Vagas", "Ação na candidatura"],
-  [/curr[ií]culo|\bcv\b|linkedin/i, "Currículo", "Nota no currículo"],
+  [/vaga|recrutador|entrevista|candidat|proposta|curr[ií]culo|\bcv\b|linkedin/i, "Vagas", "Ação na candidatura"],
   [/workshop|apresenta|pergunta|enquete/i, "Mentimeter", "Rascunho de apresentação"],
   [/v[ií]deo|epis[oó]dio|roteiro/i, "Vídeos", "Ideia de vídeo"],
   [/imagem|foto|capa|logo/i, "Imagens", "Ideia de imagem"],

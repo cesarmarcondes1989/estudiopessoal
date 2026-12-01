@@ -1,6 +1,6 @@
 # Estúdio Pessoal
 
-Um app só para patrimônio, tarefas, criação com IA (Mentimeter, vídeo, imagem, 3D), PDF e carreira (vagas e currículo), com a mesma interface e um único banco no Supabase.
+Um app só para patrimônio, tarefas, criação com IA (Mentimeter, vídeo, imagem, 3D), PDF e vagas de emprego, com a mesma interface e um único banco no Supabase.
 
 O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](docs/prototipo.html) (e em `/prototipo.html` com o app rodando).
 

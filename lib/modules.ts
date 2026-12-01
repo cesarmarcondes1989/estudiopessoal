@@ -21,12 +21,11 @@ export const MODULOS: Modulo[] = [
   { id: "biblioteca", nome: "Biblioteca", grupo: "Criar", cor: "#9aa5cf", href: "/biblioteca", pronto: false, resumo: "Tudo o que você gerou, num só lugar." },
   { id: "pdf", nome: "PDF", grupo: "Ferramentas", cor: "#5fd39a", href: "/pdf", pronto: true, origem: "pdfcompressor", resumo: "Comprimir, separar, juntar e imagens → PDF." },
   { id: "vagas", nome: "Vagas", grupo: "Carreira", cor: "#4fc1c6", href: "/vagas", pronto: true, origem: "vagascesar", resumo: "Busca com IA, CV sob medida e quadro de candidaturas." },
-  { id: "curriculo", nome: "Currículo", grupo: "Carreira", cor: "#7f9cf5", href: "/curriculo", pronto: false, origem: "cv", resumo: "Currículo mestre otimizado para ATS." },
   { id: "agente", nome: "Agente supervisor", grupo: "Em breve", cor: "#f7e463", href: "/agente", pronto: false, resumo: "Supervisor que coordena agentes por módulo e propõe ações." },
 ];
 
 export const GRUPOS = ["Visão", "Criar", "Ferramentas", "Carreira", "Em breve"] as const;
 
 // destinos aceitos pela captura
-export const DESTINOS = ["Tarefas", "Patrimônio", "Vagas", "Currículo", "Mentimeter", "Vídeos", "Imagens", "Modelos 3D", "PDF"] as const;
+export const DESTINOS = ["Tarefas", "Patrimônio", "Vagas", "Mentimeter", "Vídeos", "Imagens", "Modelos 3D", "PDF"] as const;
 export type Destino = (typeof DESTINOS)[number];

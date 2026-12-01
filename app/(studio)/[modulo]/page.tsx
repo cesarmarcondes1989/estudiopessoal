@@ -3,7 +3,7 @@ import Head from "@/components/Head";
 import { MODULOS } from "@/lib/modules";
 
 const FASE: Record<string, string> = {
-  pdf: "Fase 2", vagas: "Fase 2", curriculo: "Fase 2", mentimeter: "Fase 3",
+  pdf: "Fase 2", vagas: "Fase 2", mentimeter: "Fase 3",
   video: "Fase 3", imagem: "Fase 3", "3d": "Fase 3", biblioteca: "Fase 3", agente: "Fase 4",
 };
 
