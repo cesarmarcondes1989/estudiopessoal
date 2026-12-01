@@ -1,0 +1,324 @@
+<title>César Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a private control room, dense and calm
+   IDEA a weather chart for your life: every module reads like a forecast panel
+   PICTURE patrimônio as a climbing mass with a forecast cone toward the goal
+   COLOUR navy ground, blue to teal to yellow to red scale, yellow marks what matters
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT laptop: slim nav rail + module canvas; phone: top bar, drawer nav, stacked panels */
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#111c44;--bg3:#18255a;--line:#25356f;--ink:#eef1fb;--mut:#9aa5cf;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;--grn:#5fd39a}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+h2{font-size:20px;font-weight:700}
+h3{font-size:15px;font-weight:700;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+nav.rail{background:#081029;border-right:1px solid var(--line);padding:20px 12px calc(20px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font:800 19px "Red Hat Display"}
+.brand i{width:26px;height:26px;border-radius:7px;background:conic-gradient(from 200deg,var(--blue),var(--teal),var(--yel),var(--red),var(--blue));display:block}
+.grp{font-size:12px;color:var(--mut);padding:14px 10px 6px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--bg3)}
+.nav a.on{background:var(--blue)}
+.nav a em{font-style:normal;margin-left:auto;font-size:11px;background:var(--bg3);color:var(--mut);padding:1px 7px;border-radius:10px}
+.nav a.on em{background:#ffffff26;color:#fff}
+.dot{width:8px;height:8px;border-radius:2px;flex:none}
+main{padding:22px max(4vw,16px,env(safe-area-inset-right,0px)) 60px max(4vw,16px);max-width:1320px;width:100%}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.top .cmd{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);padding:8px 12px;border-radius:10px;color:var(--mut);cursor:pointer;min-width:220px}
+.top .cmd kbd{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:0 6px}
+.spend{font-size:13px;color:var(--mut);white-space:nowrap}
+.spend b{color:var(--yel)}
+.menu{display:none;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+.sub{color:var(--mut);margin-top:6px;max-width:70ch}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3 small{margin-left:auto;font:500 12px "Red Hat Text";color:var(--mut)}
+.kpi .num{font-size:28px;font-weight:800;white-space:nowrap}
+.kpi p{font-size:13px;color:var(--mut)}
+.up{color:var(--grn)}.dn{color:var(--red)}
+.fig{position:relative;min-height:330px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Red Hat Text";fill:var(--mut);paint-order:stroke;stroke:var(--bg2);stroke-width:4px}
+.btn{background:var(--yel);color:#0b1433;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:42px}
+.btn.g{background:var(--bg3);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg3);border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--teal);color:#0b1433;border-color:var(--teal);font-weight:600}
+label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.in{width:100%;background:#0b1433;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:16px}
+textarea.in{min-height:76px;resize:vertical}
+.row{display:flex;align-items:center;gap:6px 10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.row .v{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row>div[style*="display:flex"]{flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:4px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--bg3);color:var(--mut);white-space:nowrap}
+.note{font-size:12px;color:var(--mut);margin-top:10px}
+.stage{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.stage b{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;background:var(--bg3);color:var(--mut)}
+.stage.ok b{background:var(--grn);color:#0b1433}.stage.run b{background:var(--yel);color:#0b1433;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.kan{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:#0a1538;border:1px solid var(--line);border-radius:12px;padding:10px}
+.col h3{font-size:14px;margin:2px 4px 10px;display:flex}
+.col h3 span{margin-left:auto;color:var(--mut);font-weight:500}
+.job{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px}
+.job b{display:block;font-size:14px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mut)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.thumbs div{aspect-ratio:1;border-radius:10px;position:relative;overflow:hidden}
+.thumbs span{position:absolute;left:6px;bottom:6px;font-size:11px;background:#0b1433cc;padding:1px 6px;border-radius:6px}
+.mbar{display:flex;align-items:center;gap:10px;margin:10px 0}
+.mbar .t{width:42%;font-size:14px}
+.mbar .bar{flex:1;height:26px;margin:0;border-radius:6px}
+.mbar .bar i{transition:width .6s}
+.pal{position:fixed;inset:0;background:#0006;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px;z-index:50}
+.pal>div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);padding:10px}
+.pal a{display:block;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}
+.pal a:hover,.pal a.sel{background:var(--bg3)}
+.soon{border:1px dashed var(--yel)}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:1fr}nav.rail{position:fixed;inset:0 25% 0 0;z-index:40;transform:translateX(-105%);transition:transform .2s;height:100%}nav.rail.open{transform:none}.menu{display:block}.top .cmd{min-width:0;flex:1}.spend{order:3;width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app">
+<nav class="rail" id="rail">
+  <div class="brand"><i></i>César Studio</div>
+  <div class="nav" id="nav"></div>
+</nav>
+<main>
+  <div class="top">
+    <button class="menu" id="menuBtn" aria-label="Abrir menu">☰</button>
+    <div class="spend">Gasto com IA em dezembro: <b>US$ 23,40</b> de US$ 80</div>
+    <div class="cmd" id="cmdBtn">Buscar ou ir para… <kbd>Ctrl K</kbd></div>
+  </div>
+  <div id="view"></div>
+  <p class="note" style="margin-top:28px">Protótipo navegável com dados de exemplo. Nada aqui grava ou chama APIs.</p>
+</main>
+</div>
+<div class="pal" id="pal" hidden><div><input class="in" id="palIn" placeholder="Digite: vídeo, vagas, pdf…"><div id="palList"></div></div></div>
+
+<script>
+{
+const M=[
+ {g:'Visão',id:'inicio',n:'Início',c:'#4fc1c6'},
+ {g:'Visão',id:'tarefas',n:'Tarefas',c:'#5fd39a',b:'4'},
+ {g:'Visão',id:'patrimonio',n:'Patrimônio',c:'#f7e463'},
+ {g:'Criar',id:'mentimeter',n:'Mentimeter',c:'#3b4fd8',b:'ao vivo'},
+ {g:'Criar',id:'video',n:'Vídeos',c:'#e8452c',b:'1'},
+ {g:'Criar',id:'imagem',n:'Imagens',c:'#f39c4a'},
+ {g:'Criar',id:'3d',n:'Modelos 3D',c:'#a17ef0'},
+ {g:'Criar',id:'biblioteca',n:'Biblioteca',c:'#9aa5cf'},
+ {g:'Ferramentas',id:'pdf',n:'PDF',c:'#5fd39a'},
+ {g:'Carreira',id:'vagas',n:'Vagas',c:'#4fc1c6',b:'14'},
+ {g:'Carreira',id:'curriculo',n:'Currículo',c:'#7f9cf5'},
+ {g:'Em breve',id:'agente',n:'Agente supervisor',c:'#f7e463',b:'fase 4'}];
+const R=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+const RK=v=>v>=1e6?'R$ '+(v/1e6).toFixed(2).replace('.',',')+' mi':'R$ '+Math.round(v/1e3)+' mil';
+const months=['jan/25','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez','jan/26','fev','mar','abr','mai','jun','jul','ago','set','out','nov'];
+let liq=[612,618,631,627,645,660,668,684,679,702,718,731,745,752,770,781,779,802,815,829,844,861,905].map(v=>v*1e3);
+let fixo=months.map((_,i)=>1.18e6+i*3.6e3);
+const custo=18000,meta=2.5e6;
+const contas=[
+ {n:'XP Investimentos',d:'César',v:312000,t:'liq'},{n:'Tesouro Selic',d:'César',v:148000,t:'liq'},{n:'Previdência PGBL',d:'César',v:96000,t:'liq'},{n:'Nubank caixinha',d:'César',v:41000,t:'liq'},
+ {n:'BTG Pactual',d:'Ana',v:174000,t:'liq'},{n:'Inter',d:'Ana',v:58000,t:'liq'},{n:'Em casa (dólar e euro)',d:'Casal',v:76000,t:'liq'},
+ {n:'Apartamento',d:'César',v:780000,t:'fixo'},{n:'FGTS',d:'César',v:118000,t:'fixo'},{n:'Casa em construção',d:'Ana',v:340000,t:'fixo'},{n:'FGTS',d:'Ana',v:24800,t:'fixo'}];
+const metas=[[2023,1.40e6,1.46e6],[2024,1.60e6,1.64e6],[2025,1.85e6,1.91e6],[2026,2.10e6,2.17e6],[2027,2.50e6,null]];
+const view=document.getElementById('view');
+function nav(){const h=(location.hash.slice(1)||'inicio');let g='',s='';M.forEach(m=>{if(m.g!==g){g=m.g;s+=`<div class="grp">${g}</div>`}s+=`<a href="#${m.id}" class="${m.id===h?'on':''}"><span class="dot" style="background:${m.c}"></span>${m.n}${m.b?`<em>${m.b}</em>`:''}</a>`});document.getElementById('nav').innerHTML=s}
+const head=(t,s,r='')=>`<div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px"><div style="flex:1 1 320px"><h1>${t}</h1><p class="sub">${s}</p></div>${r}</div>`;
+
+/* ---------- Patrimônio ---------- */
+function totals(){const L=liq.at(-1),F=fixo.at(-1);return{L,F,T:L+F,prev:liq.at(-2)+fixo.at(-2)}}
+function patView(){const t=totals(),d=t.T-t.prev,lib=Math.floor(t.L/custo);
+ const ces=contas.filter(c=>c.d==='César').reduce((s,c)=>s+c.v,0),ana=contas.filter(c=>c.d==='Ana').reduce((s,c)=>s+c.v,0),cas=contas.filter(c=>c.d==='Casal').reduce((s,c)=>s+c.v,0),tot=ces+ana+cas;
+ const need=meta-t.T,rate=(t.T-(liq[11]+fixo[11]))/11,mLeft=Math.ceil(need/rate);
+ return head('Você está a '+RK(need)+' da meta de 2027','No ritmo dos últimos 12 meses ('+RK(rate)+' por mês), a meta chega em '+mLeft+' meses. Seu dinheiro líquido paga '+lib+' meses do custo de vida.',`<button class="btn" id="updBtn">Fechar o mês de novembro</button>`)+
+ `<div class="grid g4" style="margin-bottom:14px">
+  <div class="card kpi"><p>Patrimônio total</p><div class="num">${RK(t.T)}</div><p class="${d>=0?'up':'dn'}">${d>=0?'+':''}${RK(d)} no mês</p></div>
+  <div class="card kpi"><p>Líquido</p><div class="num">${RK(t.L)}</div><p>${Math.round(t.L/t.T*100)}% do total</p></div>
+  <div class="card kpi"><p>Fixo</p><div class="num">${RK(t.F)}</div><p>imóveis e FGTS</p></div>
+  <div class="card kpi" style="border-color:var(--yel)"><p>Meses de liberdade</p><div class="num" style="color:var(--yel)">${lib}</div><p>a ${R(custo)} por mês</p></div></div>
+ <div id="upd" hidden class="card" style="margin-bottom:14px;border-color:var(--yel)"><h3>Fechamento de novembro <small>só o que mudou, 30 segundos</small></h3><div class="grid g3" id="updList"></div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn" id="updSave">Salvar fechamento</button><button class="btn g" id="updCancel">Cancelar</button><span class="note" id="updSum"></span></div></div>
+ <div class="grid g2">
+  <div class="card"><h3>Evolução e previsão <small>linha amarela: meta 2027</small></h3><div class="fig" id="evol" style="min-height:400px"></div>
+   <div class="chips" style="margin-top:10px"><span class="chip on" data-r="12">Próximos 12 meses</span><span class="chip" data-r="24">24 meses</span><span class="chip" data-r="60">5 anos</span></div></div>
+  <div class="grid" style="align-content:start">
+   <div class="card"><h3>De quem é</h3>${[['César',ces,'#3b4fd8'],['Ana',ana,'#e8452c'],['Casal',cas,'#4fc1c6']].map(([n,v,c])=>`<div class="row" style="display:block"><div style="display:flex"><span>${n}</span><span class="v">${RK(v)}</span></div><div class="bar"><i style="width:${v/tot*100}%;background:${c}"></i></div></div>`).join('')}</div>
+   <div class="card"><h3>Indicadores <small>atualizados sozinhos</small></h3>${[['SELIC','14,25%'],['Dólar','R$ 5,38'],['Euro','R$ 6,21'],['Ouro','US$ 4.120'],['Petróleo (Brent)','US$ 71,30'],['Milhas (Livelo + Smiles)','412.000 pts']].map(([a,b])=>`<div class="row"><span>${a}</span><span class="v">${b}</span></div>`).join('')}</div>
+  </div></div>
+ <div class="grid g2" style="margin-top:14px">
+  <div class="card"><h3>Onde está o dinheiro <small>${contas.length} contas e bens</small></h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:var(--mut);text-align:left"><th style="padding:6px 0">Conta</th><th>Dono</th><th>Tipo</th><th style="text-align:right">Valor</th></tr>${contas.map(c=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${c.n}</td><td>${c.d}</td><td><span class="tag">${c.t==='liq'?'líquido':'fixo'}</span></td><td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">${R(c.v)}</td></tr>`).join('')}</table></div></div>
+  <div class="grid" style="align-content:start">
+   <div class="card"><h3>Metas por ano <small>meta e realizado</small></h3>${metas.map(([a,m,r])=>`<div class="row" style="display:block"><div style="display:flex;gap:8px"><b>${a}</b><span class="v">${r?`<span class="${r>=m?'up':'dn'}">${RK(r)}</span> / `:''}${RK(m)}</span></div><div class="bar"><i style="width:${Math.min(100,(r||totals().T)/m*100)}%;background:${r?(r>=m?'var(--grn)':'var(--red)'):'var(--yel)'}"></i></div></div>`).join('')}</div>
+   <div class="card"><h3>E se eu sair da empresa?</h3><div class="chips" id="resc">${['Pedido de demissão','Demissão sem justa causa','Acordo'].map((n,i)=>`<span class="chip ${i===1?'on':''}" data-i="${i}">${n}</span>`).join('')}</div><div id="rescOut" style="margin-top:12px"></div></div>
+  </div></div>`}
+function drawEvol(range=12){const s=document.getElementById('evol');if(!s)return;const draw=()=>{const W=s.clientWidth,H=s.clientHeight,ml=8,mr=74,mt=14,mb=28;const tot=liq.map((l,i)=>l+fixo[i]);const n=tot.length;const rate=(tot[n-1]-tot[n-13])/12;const proj=Array.from({length:range},(_,i)=>tot[n-1]+rate*(i+1));const N=n+range;const max=Math.max(meta*1.05,...proj.map((p,i)=>p+rate*.35*(i+1)));const x=i=>ml+i*(W-ml-mr)/(N-1),y=v=>mt+(H-mt-mb)*(1-v/max);
+ const area=(arr,base)=>arr.map((v,i)=>`${x(i)},${y(v)}`).join(' ')+' '+arr.map((_,i)=>`${x(arr.length-1-i)},${y(base?base[arr.length-1-i]:0)}`).join(' ');
+ const up=proj.map((p,i)=>p+rate*.35*(i+1)),lo=proj.map((p,i)=>p-rate*.35*(i+1));
+ const cone=[[n-1,tot[n-1]],...up.map((v,i)=>[n+i,v])].map(([i,v])=>`${x(i)},${y(v)}`).join(' ')+' '+[...lo.map((v,i)=>[n+i,v])].reverse().concat([[n-1,tot[n-1]]]).map(([i,v])=>`${x(i)},${y(v)}`).join(' ');
+ const hit=proj.findIndex(p=>p>=meta);
+ let ticks='';for(let v=0;v<=max;v+=5e5)ticks+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="#25356f" stroke-width="1"/><text x="${W-mr+6}" y="${y(v)+4}">${v?(v/1e6).toFixed(1).replace('.',',')+' mi':'0'}</text>`;
+ s.innerHTML=`<svg>${ticks}<polygon points="${area(fixo)}" fill="#3b4fd8"/><polygon points="${area(tot,fixo)}" fill="#4fc1c6"/><polygon points="${cone}" fill="#f7e46333"/><polyline points="${proj.map((v,i)=>`${x(n+i)},${y(v)}`).join(' ')}" fill="none" stroke="#f7e463" stroke-width="2" stroke-dasharray="5 4"/><line x1="${ml}" x2="${W-mr}" y1="${y(meta)}" y2="${y(meta)}" stroke="#f7e463" stroke-width="1.5"/><text x="${ml+4}" y="${y(meta)-7}" style="fill:#f7e463">meta 2027 · R$ 2,5 mi</text>
+ <text x="${x(Math.round(n/2))}" y="${y(fixo[Math.round(n/2)]/2)}" style="fill:#fff;stroke:#3b4fd8">fixo</text><text x="${x(Math.round(n/2))}" y="${y(fixo[Math.round(n/2)]+liq[Math.round(n/2)]/2)}" style="fill:#0b1433;stroke:#4fc1c6">líquido</text>
+ <circle cx="${x(n-1)}" cy="${y(tot[n-1])}" r="5" fill="#fff"/><text x="${x(n-1)-6}" y="${y(tot[n-1])-12}" text-anchor="end" style="fill:#fff;font-weight:700">${RK(tot[n-1])}</text>
+ ${hit>=0?`<circle cx="${x(n+hit)}" cy="${y(meta)}" r="5" fill="#f7e463"/>`:''}
+ <text x="${ml}" y="${H-8}">${months[0]}</text><text x="${x(n-1)}" y="${H-8}" text-anchor="middle">hoje</text><text x="${W-mr}" y="${H-8}" text-anchor="end">+${range} meses</text></svg>`};
+ window.evolRO&&window.evolRO.disconnect();window.evolRO=new ResizeObserver(draw);window.evolRO.observe(s)}
+function bindPat(){drawEvol(12);
+ document.querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===c));drawEvol(+c.dataset.r)});
+ const resc=[[0,0,62000],[148000,41000,62000],[74000,20500,62000]];const showR=i=>{const[mul,fg,fe]=resc[i];const tot=mul+fg+fe;document.getElementById('rescOut').innerHTML=`<div class="row"><span>Multa do FGTS</span><span class="v">${R(mul)}</span></div><div class="row"><span>Saque FGTS</span><span class="v">${R(fg)}</span></div><div class="row"><span>Férias, 13º e saldo</span><span class="v">${R(fe)}</span></div><div class="row"><b>Entra na conta</b><b class="v" style="color:var(--yel)">${R(tot)}</b></div><p class="note">+${Math.floor(tot/custo)} meses de liberdade</p>`};
+ document.querySelectorAll('#resc .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#resc .chip').forEach(x=>x.classList.toggle('on',x===c));showR(+c.dataset.i)});showR(1);
+ const box=document.getElementById('upd');
+ document.getElementById('updBtn').onclick=()=>{box.hidden=false;document.getElementById('updList').innerHTML=contas.filter(c=>c.t==='liq').map((c,i)=>`<div><label class="f" for="u${i}">${c.n} · ${c.d}</label><input class="in" id="u${i}" inputmode="numeric" value="${c.v}"></div>`).join('');const sum=()=>{let s=0;contas.filter(c=>c.t==='liq').forEach((c,i)=>s+=(+document.getElementById('u'+i).value||0));document.getElementById('updSum').textContent='Líquido novo: '+R(s)+' ('+(s>=liq.at(-1)?'+':'')+R(s-liq.at(-1))+')'};box.oninput=sum;sum();box.scrollIntoView({behavior:'smooth',block:'center'})};
+ document.getElementById('updCancel').onclick=()=>box.hidden=true;
+ document.getElementById('updSave').onclick=()=>{let s=0;contas.filter(c=>c.t==='liq').forEach((c,i)=>{c.v=+document.getElementById('u'+i).value||0;s+=c.v});months.push('dez');liq.push(s);fixo.push(fixo.at(-1)+3600);render()}}
+
+/* ---------- Início ---------- */
+function capBlock(){return ` <div class="card" style="margin-bottom:14px;border-color:var(--teal)"><h3>Anotar qualquer coisa <small>fale ou escreva: o Studio entende e guarda no lugar certo</small></h3>
+  <form id="cap" style="display:flex;gap:8px"><button type="button" class="btn g" id="mic" title="No app final, segure para falar" aria-label="Falar" style="padding:0 14px;font-size:18px">🎙</button><input class="in" id="capIn" autocomplete="off" placeholder="ex: aportei R$ 5.000 no Tesouro hoje"><button class="btn">Enviar</button></form>
+  <div class="chips" style="margin-top:10px">${EXS.map(e=>`<span class="chip ex">${e}</span>`).join('')}</div>
+  <div id="capOut"></div></div>
+ <div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>Tarefas <small id="tcount"></small></h3><div id="tasks"></div></div>
+  <div class="card"><h3>Guardado recentemente <small>pela captura</small></h3><div id="saved"></div></div></div>
+`}
+function tarefasView(){return head('Tarefas','Escreva ou fale do jeito que vier. O Studio separa o que é tarefa e guarda o resto no módulo certo.')+capBlock()}
+function inicio(){const t=totals();return head('Boa tarde, César','Tudo o que está rodando, num lugar só.')+
+ `<div class="grid g4" style="margin-bottom:14px">
+ <a class="card kpi" href="#patrimonio" style="color:inherit;text-decoration:none"><p>Patrimônio</p><div class="num">${RK(t.T)}</div><p class="up">+${RK(t.T-t.prev)} no mês</p></a>
+ <a class="card kpi" href="#video" style="color:inherit;text-decoration:none"><p>Gerando agora</p><div class="num">2</div><p>1 vídeo, 1 modelo 3D</p></a>
+ <a class="card kpi" href="#vagas" style="color:inherit;text-decoration:none"><p>Candidaturas ativas</p><div class="num">6</div><p>2 entrevistas esta semana</p></a>
+ <a class="card kpi" href="#mentimeter" style="color:inherit;text-decoration:none"><p>Próxima apresentação</p><div class="num">qui 14h</div><p>Workshop IA · código 4821</p></a></div>
+${capBlock()}
+ <div class="grid g2"><div class="card"><h3>Fila de geração <small>vídeo, imagem e 3D usam a mesma fila</small></h3>${[['Vídeo','O robozinho que queria voar, ep. 3','Gerando cenas 4 de 8','run',58],['3D','Capacete vintage (TRELLIS.2)','Texturizando','run',81],['Imagem','Capa do workshop, 4 variações','Pronto há 12 min','ok',100],['Vídeo','Curiosidades de aviação, ep. 2','Pronto ontem · US$ 4,10','ok',100]].map(([k,n,s,st,p])=>`<div class="row" style="display:block"><div style="display:flex;gap:8px;align-items:center"><span class="tag">${k}</span><b style="font-weight:600">${n}</b><span class="v ${st==='ok'?'up':''}" style="font-size:13px">${s}</span></div><div class="bar"><i style="width:${p}%;background:${st==='ok'?'var(--grn)':'var(--yel)'}"></i></div></div>`).join('')}</div>
+ <div class="card soon"><h3>Agente supervisor <small>fase 4</small></h3><p>Ele vai cruzar patrimônio, vagas, mercado e o que você cria, e trazer sugestões aqui, por exemplo:</p><div class="row" style="margin-top:10px">“A vaga da Natura paga 18% a mais; aceitar antecipa a meta de 2027 em 7 meses.”</div><div class="row">“O Tesouro Selic rende acima do CDB da XP desde outubro.”</div><p class="note">Ainda não existe: espaço reservado no protótipo.</p></div></div>`}
+
+/* ---------- Captura e tarefas ---------- */
+const EXS=['aportei R$ 5.000 no Tesouro hoje','ligar pro recrutador do Nubank amanhã às 10h','renovar seguro do carro até sexta, urgente','preparar perguntas do workshop de quinta','comprimir o contrato da casa'];
+let tasks=[{t:'Mandar documentos do financiamento',w:'hoje',p:1,o:'Tarefas',d:false},{t:'Revisar CV para a vaga do Nubank',w:'hoje',p:0,o:'Vagas',d:false},{t:'Pagar IPVA',w:'semana',p:1,o:'Tarefas',d:false},{t:'Gravar narração do ep. 4',w:'semana',p:0,o:'Vídeos',d:false},{t:'Atualizar fechamento de novembro',w:'semana',p:0,o:'Patrimônio',d:true}];
+let saved=[['Patrimônio','Aporte de R$ 2.000 na XP','ontem'],['Vagas','Anotação: entrevista Ambev foi bem','ontem'],['Imagens','Ideia: capa com avião de papel','2 dias']];
+const RULES=[[/aport|invest|resgat|saldo|tesouro|\bxp\b|btg|dividend/i,'Patrimônio','Lançamento na conta','#f7e463'],[/vaga|recrutador|entrevista|candidat|proposta/i,'Vagas','Ação na candidatura','#4fc1c6'],[/curr[ií]culo|\bcv\b|linkedin/i,'Currículo','Nota no currículo','#7f9cf5'],[/workshop|apresenta|pergunta|enquete/i,'Mentimeter','Rascunho de apresentação','#3b4fd8'],[/v[ií]deo|epis[oó]dio|roteiro/i,'Vídeos','Ideia de vídeo','#e8452c'],[/imagem|foto|capa|logo/i,'Imagens','Ideia de imagem','#f39c4a'],[/\b3d\b|modelo 3d|\.glb/i,'Modelos 3D','Pedido 3D','#a17ef0'],[/pdf|comprimir|juntar arquivo/i,'PDF','Arquivo para processar','#5fd39a']];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parse(s){const r=RULES.find(([re])=>re.test(s));const dest=r?r[1]:'Tarefas',kind=r?r[2]:'Tarefa',cor=r?r[3]:'#9aa5cf';
+ const val=(s.match(/R\$\s?[\d.,]+/i)||[])[0];const hora=(s.match(/(\d{1,2})h(\d{2})?/)||[])[0];
+ const dia=/hoje/i.test(s)?'hoje':/amanh/i.test(s)?'amanhã':(s.match(/segunda|terça|quarta|quinta|sexta|s[áa]bado|domingo/i)||[])[0]||null;
+ const prazo=/at[eé]\s/i.test(s);const urg=/urgente|importante|prioridade/i.test(s);
+ const isTask=dest==='Tarefas'||/ligar|mandar|enviar|preparar|renovar|pagar|revisar|marcar|comprar/i.test(s);
+ const titulo=s.replace(/,?\s*(urgente|importante)/i,'').replace(/^\w/,c=>c.toUpperCase());
+ return{dest,kind,cor,val,hora,dia,prazo,urg,isTask,titulo}}
+function capShow(s){const p=parse(s);const f=[['Vai para',`<span class="dot" style="background:${p.cor};display:inline-block"></span> ${p.dest}`],['Tipo',p.kind+(p.isTask&&p.dest!=='Tarefas'?' + tarefa':'')]];
+ if(p.val)f.push(['Valor',esc(p.val)]);if(p.dia)f.push([p.prazo?'Prazo':'Quando',p.dia+(p.hora?' às '+p.hora:'')]);if(p.urg)f.push(['Prioridade','<span style="color:var(--red)">alta</span>']);
+ document.getElementById('capOut').innerHTML=`<div style="margin-top:14px;padding:14px;border-radius:12px;background:var(--bg3)"><p style="margin-bottom:8px">Entendi: <b>${esc(p.titulo)}</b></p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${f.map(([a,b])=>`<div><div class="note" style="margin:0">${a}</div><div style="font-weight:600">${b}</div></div>`).join('')}</div>
+ <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="capOk">Confirmar</button><select class="in" id="capDest" style="width:auto;font-size:14px" aria-label="Mudar destino">${['Tarefas',...RULES.map(r=>r[1])].map(d=>`<option ${d===p.dest?'selected':''}>${d}</option>`).join('')}</select><button class="btn g" id="capNo">Descartar</button></div></div>`;
+ document.getElementById('capOk').onclick=()=>{const dest=document.getElementById('capDest').value;if(p.isTask||dest==='Tarefas')tasks.unshift({t:p.titulo,w:p.dia==='hoje'||p.urg?'hoje':'semana',p:p.urg?1:0,o:dest,d:false});if(dest!=='Tarefas')saved.unshift([dest,p.titulo,'agora']);document.getElementById('capIn').value='';document.getElementById('capOut').innerHTML=`<p class="note" style="color:var(--grn)">Guardado em ${dest}${p.isTask&&dest!=='Tarefas'?' e nas tarefas':''}.</p>`;drawTasks()};
+ document.getElementById('capNo').onclick=()=>document.getElementById('capOut').innerHTML=''}
+function drawTasks(){const grp=[['hoje','Hoje'],['semana','Esta semana']];const open=tasks.filter(t=>!t.d).length;const nb=document.querySelector('.nav a[href="#tarefas"] em');if(nb)nb.textContent=open;M.find(m=>m.id==='tarefas').b=String(open);document.getElementById('tcount').textContent=tasks.filter(t=>!t.d).length+' abertas';
+ document.getElementById('tasks').innerHTML=grp.map(([k,n])=>`<p class="note" style="margin:6px 0 2px">${n}</p>`+tasks.map((t,i)=>[t,i]).filter(([t])=>t.w===k).map(([t,i])=>`<label class="row" style="cursor:pointer;${t.d?'opacity:.5':''}"><input type="checkbox" data-i="${i}" ${t.d?'checked':''} style="width:18px;height:18px;accent-color:#4fc1c6"><span style="${t.d?'text-decoration:line-through':''}">${esc(t.t)}</span>${t.p?'<span class="tag" style="color:var(--red)">alta</span>':''}<span class="v tag">${t.o}</span></label>`).join('')).join('');
+ document.querySelectorAll('#tasks input').forEach(c=>c.onchange=()=>{tasks[+c.dataset.i].d=c.checked;drawTasks()});
+ document.getElementById('saved').innerHTML=saved.slice(0,5).map(([d,t,w])=>`<div class="row"><span class="tag">${d}</span><span>${esc(t)}</span><span class="v note" style="margin:0">${w}</span></div>`).join('')+'<p class="note">No app final: tudo isso vira registro no módulo certo, e o agente usa como contexto.</p>'}
+function bindInicio(){drawTasks();const f=document.getElementById('cap'),inp=document.getElementById('capIn');
+ f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())capShow(inp.value.trim())};
+ document.querySelectorAll('.chip.ex').forEach(c=>c.onclick=()=>{inp.value=c.textContent;capShow(c.textContent)});
+ document.getElementById('mic').onclick=()=>{document.getElementById('capOut').innerHTML='<p class="note">No app final você segura o botão e fala; a transcrição entra aqui e segue o mesmo caminho.</p>'}}
+
+/* ---------- Mentimeter ---------- */
+let votes=[34,21,9,6];
+function menti(){return head('Mentimeter','Crie a apresentação, projete, e o público vota pelo celular com o código.',`<button class="btn">Nova apresentação</button>`)+
+ `<div class="grid g2"><div class="card"><h3>Ao vivo agora · Workshop IA <small>código <b style="color:var(--yel);font-size:16px">4821</b> · 70 pessoas</small></h3><p style="font-size:20px;font-weight:700;margin:6px 0 14px">Qual ferramenta de IA você mais usa no trabalho?</p><div id="mv"></div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="simv">Simular votos</button><button class="btn g">Próxima pergunta</button><button class="btn g">Mostrar resposta certa</button></div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h3>Tipos de pergunta</h3>${[['Múltipla escolha','com resposta certa e ranking'],['Nuvem de palavras','respostas livres'],['Escala 1 a 5','com rótulos nas pontas']].map(([a,b])=>`<div class="row"><b style="font-weight:600">${a}</b><span class="v note" style="margin:0">${b}</span></div>`).join('')}</div>
+ <div class="card"><h3>Minhas apresentações</h3>${[['Workshop IA','6 perguntas','hoje'],['Onboarding time','4 perguntas','12 nov'],['Retro trimestral','5 perguntas','3 out']].map(([a,b,c])=>`<div class="row"><span>${a}</span><span class="v note" style="margin:0">${b} · ${c}</span></div>`).join('')}<p class="note">Imagens das perguntas podem vir da Biblioteca.</p></div></div></div>`}
+function drawVotes(){const o=['ChatGPT','Claude','Gemini','Copilot'],t=votes.reduce((a,b)=>a+b,0);document.getElementById('mv').innerHTML=o.map((n,i)=>`<div class="mbar"><span class="t">${n}</span><div class="bar"><i style="width:${votes[i]/t*100}%;background:${['#3b4fd8','#4fc1c6','#f7e463','#e8452c'][i]}"></i></div><b class="num" style="width:3.5em;text-align:right">${Math.round(votes[i]/t*100)}%</b></div>`).join('')}
+function bindMenti(){drawVotes();document.getElementById('simv').onclick=()=>{votes=votes.map(v=>v+Math.floor(Math.random()*6));drawVotes()}}
+
+/* ---------- Vídeo ---------- */
+const VM=[['MiniMax H3 Max Turbo','mais barato e rápido, padrão','US$ 2,10'],['MiniMax H3 Max','ótimo custo-benefício','US$ 3,80'],['Seedance 2.0 Fast','cinema, até 720p','US$ 6,50'],['Seedance 2.0','topo de linha','US$ 12,00']];
+const ST=['Tema (Claude + busca na web)','Roteiro','Personagem (Nano Banana Pro)','Cenas 4 de 8 · juiz refaz nota < 7','Trilha e narração (ElevenLabs)','Montagem (ffmpeg)','Nota final'];
+function video(){return head('Vídeos','Você escolhe estilo, tom, duração e modelo. A IA pesquisa, roteiriza, gera, julga cada cena e entrega o MP4.')+
+ `<div class="grid g2"><div class="card"><h3>Novo vídeo</h3><label class="f" for="vt">Tema (vazio: a IA pesquisa o que está em alta)</label><input class="in" id="vt" value="Um robozinho que quer aprender a voar">
+ <div class="grid g3" style="gap:10px"><div><label class="f" for="vd">Duração</label><select class="in" id="vd"><option>30 s</option><option selected>60 s</option><option>90 s</option></select></div><div><label class="f" for="vf">Formato</label><select class="in" id="vf"><option>9:16</option><option>16:9</option><option>1:1</option></select></div><div><label class="f" for="vr">Resolução</label><select class="in" id="vr"><option>720p</option><option>1080p</option></select></div></div>
+ <label class="f">Modelo de vídeo</label><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px" id="vm">${VM.map((m,i)=>`<div class="chip ${i?'':'on'}" data-i="${i}" style="border-radius:10px;padding:10px"><b>${m[0]}</b><br><span style="font-size:12px">${m[1]} · ~${m[2]}</span></div>`).join('')}</div>
+ <label class="f">Som</label><div class="chips"><span class="chip on">Som do vídeo</span><span class="chip on">Trilha IA</span><span class="chip">Narração em off</span></div>
+ <div style="display:flex;gap:10px;margin-top:16px;align-items:center;flex-wrap:wrap"><button class="btn">Produzir vídeo</button><span class="note" style="margin:0">Teto: US$ 15 · nota mínima por cena 7</span></div></div>
+ <div class="card"><h3>Em produção <small>ao vivo</small></h3><b>O robozinho que queria voar · ep. 3</b><div style="margin-top:8px">${ST.map((s,i)=>`<div class="stage ${i<3?'ok':i===3?'run':''}"><b>${i<3?'✓':i+1}</b><span>${s}</span></div>`).join('')}</div><p class="note">US$ 1,90 gastos até agora · série com 3 episódios · “Continuar o enredo” cria o próximo</p></div></div>`}
+function bindVideo(){document.querySelectorAll('#vm .chip').forEach(c=>c.onclick=()=>document.querySelectorAll('#vm .chip').forEach(x=>x.classList.toggle('on',x===c)))}
+
+/* ---------- Imagem / Biblioteca ---------- */
+const sw=(a,b,c)=>`background:linear-gradient(${a}deg,${b},${c})`;
+const IMGS=[[135,'#3b4fd8','#4fc1c6','Capa workshop'],[200,'#e8452c','#f7e463','Robozinho'],[60,'#0b1433','#a17ef0','Logo v3'],[300,'#4fc1c6','#5fd39a','Thumbnail'],[20,'#f39c4a','#e8452c','Pôster'],[160,'#7f9cf5','#0b1433','Personagem'],[90,'#f7e463','#4fc1c6','Fundo slide'],[250,'#a17ef0','#e8452c','Avatar']];
+function imagem(){return head('Imagens','Texto ou referência vira imagem. Tudo cai na Biblioteca e pode ser usado no vídeo, no 3D ou num slide.')+
+ `<div class="grid g2"><div class="card"><h3>Gerar</h3><label class="f" for="ip">Descreva a imagem</label><textarea class="in" id="ip">Robozinho azul olhando um avião de papel, luz de fim de tarde, estilo animação 3D</textarea>
+ <label class="f">Modelo</label><div class="chips"><span class="chip on">Nano Banana Pro</span><span class="chip">FLUX</span><span class="chip">GPT Image</span></div>
+ <label class="f">Formato</label><div class="chips"><span class="chip on">1:1</span><span class="chip">9:16</span><span class="chip">16:9</span></div>
+ <label class="f">Variações</label><div class="chips"><span class="chip">1</span><span class="chip on">4</span></div>
+ <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn">Gerar 4 imagens</button><button class="btn g">Enviar referência</button></div></div>
+ <div class="card"><h3>Recentes</h3><div class="thumbs">${IMGS.slice(0,6).map(([a,b,c,n])=>`<div style="${sw(a,b,c)}"><span>${n}</span></div>`).join('')}</div></div></div>`}
+function biblioteca(){return head('Biblioteca','Tudo o que você gerou, num só lugar: imagens, vídeos, modelos 3D e PDFs.')+`<div class="chips" style="margin-bottom:14px"><span class="chip on">Tudo</span><span class="chip">Imagens</span><span class="chip">Vídeos</span><span class="chip">3D</span><span class="chip">PDFs</span></div><div class="card"><div class="thumbs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${IMGS.concat(IMGS.slice(0,4)).map(([a,b,c,n],i)=>`<div style="${sw(a+i*20,b,c)}"><span>${['img','vídeo','3D','img'][i%4]} · ${n}</span></div>`).join('')}</div></div>`}
+
+/* ---------- 3D ---------- */
+function m3d(){return head('Modelos 3D','Foto ou texto vira um .glb com textura. Escolha onde gerar.')+
+ `<div class="grid g2"><div class="card"><h3>Novo modelo</h3><div class="chips" style="margin-bottom:12px"><span class="chip on">A partir de foto</span><span class="chip">A partir de texto</span></div><div class="drop">Arraste uma foto do objeto, ou escolha da Biblioteca</div>
+ <label class="f">Onde gerar</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div class="chip on" style="border-radius:10px;padding:10px"><b>fal.ai · TRELLIS.2</b><br><span style="font-size:12px">na hora, preço fixo</span></div><div class="chip" style="border-radius:10px;padding:10px"><b>Minha GPU · RunPod</b><br><span style="font-size:12px">mais barato em lote</span></div></div>
+ <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Detalhe da malha</label><div class="chips"><span class="chip">Baixo</span><span class="chip on">Médio</span><span class="chip">Alto</span></div></div><div><label class="f">Textura</label><div class="chips"><span class="chip on">Com textura</span><span class="chip">Sem</span></div></div></div>
+ <button class="btn" style="margin-top:16px">Gerar modelo</button></div>
+ <div class="card"><h3>Capacete vintage <small>81% · texturizando</small></h3><div class="fig" style="min-height:300px"><svg viewBox="-120 -110 240 220" id="wire"></svg></div><div class="chips"><span class="chip">Baixar .glb</span><span class="chip">Ver em AR</span><span class="chip">Comparar modelos</span></div></div></div>`}
+function bindM3d(){const s=document.getElementById('wire');let a=0;const pts=[];for(let i=0;i<=8;i++)for(let j=0;j<16;j++){const th=i/8*Math.PI*.62,ph=j/16*Math.PI*2;pts.push([Math.sin(th)*Math.cos(ph),-Math.cos(th),Math.sin(th)*Math.sin(ph)])}
+ const tick=()=>{if(!document.body.contains(s))return;a+=.01;const P=pts.map(([x,y,z])=>{const X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a);return[X*85,y*85+30,Z]});let l='';for(let i=0;i<=8;i++)for(let j=0;j<16;j++){const k=i*16+j,r=i*16+(j+1)%16,d=k+16;l+=`<line x1="${P[k][0]}" y1="${P[k][1]}" x2="${P[r][0]}" y2="${P[r][1]}"/>`;if(i<8)l+=`<line x1="${P[k][0]}" y1="${P[k][1]}" x2="${P[d][0]}" y2="${P[d][1]}"/>`}s.innerHTML=`<g stroke="#a17ef0" stroke-width="1" opacity=".85">${l}</g><ellipse cx="0" cy="34" rx="90" ry="14" fill="none" stroke="#4fc1c6"/>`;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(tick)};tick()}
+
+/* ---------- PDF ---------- */
+function pdf(){return head('PDF','Comprimir, separar, juntar e transformar imagens em PDF. Tudo roda no seu navegador: o arquivo não sai do computador.')+
+ `<div class="chips" style="margin-bottom:14px" id="ptab"><span class="chip on">Comprimir ou separar</span><span class="chip">Juntar PDFs</span><span class="chip">Imagens → PDF</span></div>
+ <div class="grid g2"><div class="card"><h3>contrato-casa.pdf <small>18,4 MB · 24 páginas</small></h3><label class="f">Páginas</label><div class="thumbs" style="grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px">${Array.from({length:24},(_,i)=>`<div style="aspect-ratio:.72;background:${i%5===2?'var(--bg3)':'#eef1fb'};color:#0b1433;display:grid;place-items:center;font-size:12px;border-radius:4px">${i+1}</div>`).join('')}</div><p class="note">Atalhos: todas, ímpares, pares, ou digite 1-3, 7, 10-12</p>
+ <label class="f">Nível de compressão</label><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">${[['Leve','11,2 MB','-39%'],['Média','5,8 MB','-68%'],['Forte','2,9 MB','-84%'],['Máxima','1,4 MB','-92%']].map((l,i)=>`<div class="chip ${i===1?'on':''}" style="border-radius:10px;padding:10px"><b>${l[0]}</b><br><span style="font-size:12px">${l[1]} · ${l[2]}</span></div>`).join('')}</div>
+ <div class="chips" style="margin-top:12px"><span class="chip">Tons de cinza</span><span class="chip">Somente separar (sem recomprimir)</span></div><button class="btn" style="margin-top:16px">Comprimir e baixar</button></div>
+ <div class="card"><h3>Recentes</h3>${[['contrato-casa.pdf','18,4 → 5,8 MB'],['RG-frente-verso.pdf','2 imagens → PDF'],['extrato-nov.pdf','juntou 3 arquivos']].map(([a,b])=>`<div class="row"><span>${a}</span><span class="v note" style="margin:0">${b}</span></div>`).join('')}</div></div>`}
+
+/* ---------- Vagas ---------- */
+const COLS=[['Salvas',[['Head de Produto IA','Natura · híbrido',92],['Gerente de Inovação','Itaú · SP',81],['Diretor Digital','Raízen · remoto',74]]],['Aplicadas',[['Product Lead','iFood · híbrido',88],['Gerente de IA','Embraer · São José',90]]],['Entrevistas',[['Head of AI','Nubank · 2ª fase qui',86],['Coordenador Digital','Ambev · case sex',79]]],['Proposta',[['Gerente Sênior Produto','Mercado Livre',84]]],['Reprovadas',[['Diretor de Dados','Vivo · faltou cloud',71]]]];
+function vagas(){return head('Vagas','Busque com IA, gere o CV sob medida para cada vaga e acompanhe até o fim, aprendendo com cada reprovação.',`<button class="btn">Buscar vagas</button>`)+
+ `<div class="kan">${COLS.map(([n,js])=>`<div class="col"><h3>${n}<span>${js.length}</span></h3>${js.map(([a,b,s])=>`<div class="job"><b>${a}</b>${b}<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span class="tag">aderência</span><div class="bar" style="flex:1;margin:0"><i style="width:${s}%;background:${s>=85?'var(--grn)':s>=78?'var(--yel)':'var(--red)'}"></i></div><span>${s}%</span></div></div>`).join('')}</div>`).join('')}</div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Head of AI · Nubank <small>2ª fase quinta</small></h3><div class="chips" style="margin-bottom:10px"><span class="chip on">CV sob medida</span><span class="chip">Copiloto</span><span class="chip">Status e histórico</span></div><div class="row"><span>Palavras-chave cobertas</span><span class="v up">17 de 19</span></div><div class="row"><span>Faltando</span><span class="v">LLMOps, governança de dados</span></div><div class="row"><span>Pontos fortes</span><span class="v">IA aplicada, liderança, aviação</span></div></div>
+ <div class="card"><h3>Aprendizados das reprovações</h3><div class="row">Cloud (AWS ou GCP) aparece em 3 das 4 reprovações: vale uma certificação.</div><div class="row">Respostas de case ficaram longas; o copiloto sugere a estrutura STAR em 90 s.</div></div></div>`}
+
+/* ---------- Currículo ---------- */
+function cv(){return head('Currículo','Seu currículo mestre, otimizado para LinkedIn e ATS por uma IA que pensa como headhunter. As vagas usam ele como base.')+
+ `<div class="grid g2"><div class="card" style="background:#eef1fb;color:#0b1433"><h2 style="font-size:26px">César Marcondes</h2><p style="color:#3b4fd8;font-weight:600">Líder de Inovação e IA Aplicada</p><p style="margin-top:10px">Executivo com 12+ anos em serviços aeronáuticos, conduzindo produtos digitais e IA generativa do piloto à escala.</p><h3 style="margin:16px 0 6px">Experiência</h3><p><b>Embraer</b> · Inovação, Services &amp; Support</p><p style="font-size:14px">Texto de exemplo: liderança de iniciativas de IA aplicada a suporte e serviços.</p><h3 style="margin:16px 0 6px">Competências</h3><p style="font-size:14px">IA generativa · Produto · Transformação digital · Dados · Liderança</p></div>
+ <div class="grid" style="align-content:start"><div class="card"><h3>Nota ATS</h3><div class="num" style="font-size:44px;color:var(--grn)">87</div><div class="bar"><i style="width:87%;background:var(--grn)"></i></div><p class="note">+12 desde a última versão</p></div>
+ <div class="card"><h3>Ações</h3><div class="row">Subir CV (PDF, DOCX ou foto)</div><div class="row">Entrevista com IA para preencher lacunas</div><div class="row">Gerar versão em inglês</div><div class="row">Baixar PDF</div></div>
+ <div class="card"><h3>Versões</h3>${[['Mestre','hoje'],['Nubank · Head of AI','ontem'],['Embraer · Gerente IA','8 nov']].map(([a,b])=>`<div class="row"><span>${a}</span><span class="v note" style="margin:0">${b}</span></div>`).join('')}</div></div></div>`}
+
+/* ---------- Agente ---------- */
+function agente(){const sub=[['Patrimônio','lê contas e metas'],['Mercado','juros, câmbio, ações'],['Carreira','vagas e currículo'],['Estúdio','o que você cria'],['Agenda','prazos e viagens']];
+ return head('Agente supervisor','Fase 4. Um supervisor que coordena agentes especialistas, cada um com acesso a um módulo, e propõe ações para você aprovar.')+
+ `<div class="card soon"><div class="fig" style="min-height:320px" id="ag"></div><p class="note">Nada aqui executa sozinho: toda proposta passa por você.</p></div>`}
+function bindAg(){const s=document.getElementById('ag');const sub=['Patrimônio','Mercado','Carreira','Estúdio','Agenda'];const draw=()=>{const W=s.clientWidth,H=s.clientHeight,cx=W/2;const bw=Math.min(150,(W-40)/5-8);let g=`<rect x="${cx-90}" y="24" width="180" height="56" rx="12" fill="#f7e463"/><text x="${cx}" y="58" text-anchor="middle" style="fill:#0b1433;stroke:#f7e463;font-weight:700">Supervisor</text>`;sub.forEach((n,i)=>{const x=20+i*(W-40)/5+((W-40)/5-bw)/2;g+=`<line x1="${cx}" y1="80" x2="${x+bw/2}" y2="${H-120}" stroke="#25356f" stroke-width="2"/><rect x="${x}" y="${H-120}" width="${bw}" height="50" rx="10" fill="#18255a" stroke="#4fc1c6"/><text x="${x+bw/2}" y="${H-90}" text-anchor="middle" style="fill:#eef1fb;stroke:#18255a">${n}</text>`});g+=`<rect x="${cx-140}" y="${H-44}" width="280" height="34" rx="8" fill="none" stroke="#25356f" stroke-dasharray="4 4"/><text x="${cx}" y="${H-22}" text-anchor="middle">um banco só: todos os módulos</text>`;s.innerHTML=`<svg>${g}</svg>`};window.agRO&&window.agRO.disconnect();window.agRO=new ResizeObserver(draw);window.agRO.observe(s)}
+
+const V={inicio:[inicio,bindInicio],tarefas:[tarefasView,bindInicio],patrimonio:[patView,bindPat],mentimeter:[menti,bindMenti],video:[video,bindVideo],imagem:[imagem],biblioteca:[biblioteca],'3d':[m3d,bindM3d],pdf:[pdf],vagas:[vagas],curriculo:[cv],agente:[agente,bindAg]};
+function render(){const h=location.hash.slice(1);const v=V[h]||V.inicio;view.innerHTML=v[0]();v[1]&&v[1]();nav();document.getElementById('rail').classList.remove('open');
+ view.querySelectorAll('.chips').forEach(cs=>{if(cs.id==='resc'||cs.querySelector('[data-r],.ex'))return;cs.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{cs.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c))}))});window.scrollTo(0,0)}
+addEventListener('hashchange',render);render();
+document.getElementById('menuBtn').onclick=()=>document.getElementById('rail').classList.toggle('open');
+const pal=document.getElementById('pal'),pin=document.getElementById('palIn');
+const showPal=()=>{pal.hidden=false;pin.value='';list();pin.focus()};
+const list=()=>{const q=pin.value.toLowerCase();document.getElementById('palList').innerHTML=M.filter(m=>m.n.toLowerCase().includes(q)).map((m,i)=>`<a href="#${m.id}" class="${i?'':'sel'}">${m.n}</a>`).join('')};
+pin.oninput=list;pin.onkeydown=e=>{if(e.key==='Enter'){const a=document.querySelector('#palList a');if(a)location.hash=a.getAttribute('href');pal.hidden=true}if(e.key==='Escape')pal.hidden=true};
+pal.onclick=e=>{if(e.target===pal||e.target.tagName==='A')pal.hidden=true};
+document.getElementById('cmdBtn').onclick=showPal;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();showPal()}});
+}
+</script>

@@ -1,0 +1,42 @@
+# Arquitetura do Estúdio Pessoal
+
+## Princípios
+- **Um app, um banco.** Cada ferramenta é um módulo dentro do mesmo Next.js e do mesmo projeto Supabase. Nada de conta nova por ferramenta.
+- **Mesma cara em tudo.** Tokens e componentes em `app/globals.css` (classes `card`, `btn`, `chip`, `in`, `row`…). A linguagem visual é a do protótipo (`docs/prototipo.html`).
+- **Chaves só no servidor.** Toda chamada a IA (Claude, fal.ai, ElevenLabs, RunPod…) passa por rota de API ou Server Action. Nenhuma chave no navegador.
+- **Login + RLS em tudo.** Toda tabela tem `user_id` (padrão `auth.uid()`) e a política "dono" (`ep_owner_policy`).
+
+## Organização
+| Onde | O quê |
+|---|---|
+| `lib/modules.ts` | Registro dos módulos: menu, busca, destinos da captura e páginas "em migração". |
+| `app/(studio)/…` | Páginas com o menu lateral (exigem login). |
+| `app/(studio)/[modulo]` | Página "em migração" para módulos ainda não trazidos. Quando um módulo fica pronto, ele ganha a própria pasta e `pronto: true`. |
+| `app/api/…` | Rotas de API (captura; depois geração, webhooks). |
+| `lib/supabase/` | Clientes do Supabase (servidor e navegador). |
+| `proxy.ts` | Renova a sessão e manda quem não está logado para `/login`. |
+| `supabase/migrations/` | Migrações numeradas. Rode em ordem no SQL Editor. |
+
+## Banco
+Um schema (`public`) com **prefixo por módulo**, para não exigir configuração extra no Supabase:
+
+| Prefixo | Módulo |
+|---|---|
+| — | `tarefas`, `capturas` (núcleo) |
+| `pat_` | Patrimônio |
+| `ment_` | Mentimeter (fase 3) |
+| `midia_` | Fila de geração e Biblioteca: vídeo, imagem, 3D (fase 3) |
+| `vaga_` | Vagas (fase 2) |
+| `cv_` | Currículo (fase 2) |
+| `ag_` | Agente supervisor (fase 4) |
+
+Rotas públicas futuras (sem login, com token próprio): `/m/[codigo]` para o público votar no Mentimeter.
+
+## Fases
+1. **Base** (pronto): login, menu, captura e tarefas, Patrimônio com importação da planilha.
+2. **Ferramentas e carreira:** PDF (`pdfcompressor`, roda no navegador), Vagas (`vagascesar`), Currículo (`cv`, sem a parte de pagamento).
+3. **Criação:** Mentimeter (`mentimeter`, trocar Socket.io por Supabase Realtime), Vídeos, Imagens e 3D (`estudio-ia`), Biblioteca única e fila de geração única com teto de gasto mensal.
+4. **Agente supervisor:** um supervisor com agentes por módulo (patrimônio, mercado, carreira, estúdio, agenda) que lê o banco e propõe ações para aprovação.
+
+## Captura ("Anotar qualquer coisa")
+`POST /api/captura` devolve o que foi entendido (destino, tipo, prazo, hora, valor, prioridade) usando o Claude Haiku; sem `ANTHROPIC_API_KEY`, usa regras simples (`lib/captura.ts`). Nada é gravado até você confirmar (`confirmarCaptura` em `app/actions.ts`). Cada módulo novo deve entrar em `DESTINOS` e, quando fizer sentido, criar o registro dele a partir da captura.

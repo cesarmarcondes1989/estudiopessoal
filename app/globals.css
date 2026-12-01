@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Identidade do Estúdio Pessoal: "carta do tempo" — fundo navy, escala azul → turquesa → amarelo → vermelho.
+   O amarelo marca o que importa. Mesma linguagem do protótipo (docs/prototipo.html). */
+@theme {
+  --color-bg: #0b1433;
+  --color-bg2: #111c44;
+  --color-bg3: #18255a;
+  --color-rail: #081029;
+  --color-line: #25356f;
+  --color-ink: #eef1fb;
+  --color-mut: #9aa5cf;
+  --color-blue: #3b4fd8;
+  --color-teal: #4fc1c6;
+  --color-yel: #f7e463;
+  --color-red: #e8452c;
+  --color-grn: #5fd39a;
+  --font-display: "Red Hat Display", system-ui, sans-serif;
+  --font-sans: "Red Hat Text", system-ui, sans-serif;
+}
+
+:root { color-scheme: dark; }
+html, body { height: 100%; }
+body { background: var(--color-bg); color: var(--color-ink); font: 15px/1.5 var(--font-sans); overflow-x: clip; }
+* { min-width: 0; }
+h1, h2, h3, .num { font-family: var(--font-display); letter-spacing: -.02em; line-height: 1.08; }
+
+@layer components {
+  .h1 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; }
+  .sub { color: var(--color-mut); margin-top: 6px; max-width: 70ch; }
+  .card { background: var(--color-bg2); border: 1px solid var(--color-line); border-radius: 14px; padding: 18px; }
+  .card-t { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-family: var(--font-display); font-weight: 700; font-size: 15px; }
+  .card-t small { margin-left: auto; font: 500 12px var(--font-sans); color: var(--color-mut); }
+  .num { font-weight: 800; white-space: nowrap; }
+  .btn { background: var(--color-yel); color: var(--color-bg); border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; min-height: 42px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-g { background: var(--color-bg3); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer; min-height: 42px; }
+  .chip { border: 1px solid var(--color-line); background: var(--color-bg3); border-radius: 20px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .chip-on { background: var(--color-teal); color: var(--color-bg); border-color: var(--color-teal); font-weight: 600; }
+  .in { width: 100%; background: var(--color-bg); border: 1px solid var(--color-line); border-radius: 9px; padding: 10px 12px; font-size: 16px; }
+  .lbl { display: block; font-size: 13px; color: var(--color-mut); margin: 12px 0 5px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--color-line); }
+  .row:first-child { border-top: 0; }
+  .val { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--color-bg3); color: var(--color-mut); white-space: nowrap; }
+  .bar { height: 8px; border-radius: 4px; background: var(--color-bg3); overflow: hidden; margin-top: 5px; }
+  .bar > i { display: block; height: 100%; border-radius: 4px; }
+  .note { font-size: 12px; color: var(--color-mut); }
+  .up { color: var(--color-grn); }
+  .dn { color: var(--color-red); }
+}

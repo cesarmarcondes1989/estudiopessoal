@@ -1,0 +1,29 @@
+import Head from "@/components/Head";
+import Captura from "@/components/Captura";
+import ListaTarefas from "@/components/ListaTarefas";
+import Recentes from "@/components/Recentes";
+import { supabaseServer } from "@/lib/supabase/server";
+
+// tarefas concluídas nos últimos 7 dias continuam visíveis
+const semanaPassada = () => new Date(Date.now() - 7 * 864e5).toISOString();
+
+export default async function Tarefas() {
+  const supabase = await supabaseServer();
+  const [{ data: tarefas }, { data: caps }] = await Promise.all([
+    supabase.from("tarefas").select("id,titulo,modulo,prioridade,prazo,hora,concluida")
+      .or(`concluida.eq.false,concluida_em.gte.${semanaPassada()}`)
+      .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false }),
+    supabase.from("capturas").select("id,texto,destino,criado_em").order("criado_em", { ascending: false }).limit(8),
+  ]);
+  const abertas = (tarefas ?? []).filter((t) => !t.concluida).length;
+  return (
+    <>
+      <Head titulo="Tarefas" sub="Escreva do jeito que vier. O Studio separa o que é tarefa e guarda o resto no módulo certo." />
+      <Captura />
+      <div className="grid gap-3.5 mt-3.5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="card"><div className="card-t">Tarefas <small>{abertas} abertas</small></div><ListaTarefas tarefas={tarefas ?? []} mostrarFeitas /></div>
+        <Recentes itens={caps ?? []} />
+      </div>
+    </>
+  );
+}
