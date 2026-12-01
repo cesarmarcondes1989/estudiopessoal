@@ -12,13 +12,15 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **Menu lateral + busca (Ctrl K)**, com todos os módulos.
 - **Tarefas e captura:** escreva qualquer frase ("aportei R$ 5.000 no Tesouro hoje", "ligar pro recrutador amanhã às 10h"). O Claude entende o destino, a data, a hora, o valor e a prioridade; você confirma ou troca o destino. Ações viram tarefas.
 - **Patrimônio:** total, líquido, fixo, meses de liberdade, gráfico com previsão até a meta, de quem é, contas, metas por ano, simulador de rescisão, SELIC/dólar/euro automáticos e milhas. **Fechar o mês** grava o saldo de cada conta. **Importar da planilha** traz o histórico da planilha antiga.
+- **PDF** (fase 2): comprimir, separar, juntar e imagens → PDF, tudo no navegador. Código do `pdfcompressor`, isolado em `public/modulos/pdf`.
+- **Vagas** (fase 2): perfil com o CV, busca no Google Jobs com IA, quadro de candidaturas, CV sob medida, copiloto e aprendizados das reprovações. Código do `vagascesar`, com tabelas `vaga_*`.
 - Os outros módulos aparecem no menu com a página "em migração".
 
 ## Colocar no ar
 
 ### 1. Supabase (projeto novo)
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo).
-2. **SQL Editor → New query**, cole todo o conteúdo de [`supabase/migrations/0001_base.sql`](supabase/migrations/0001_base.sql) e clique em **Run**. Pode rodar de novo sem problema.
+2. **SQL Editor → New query**: rode, em ordem, cada arquivo de [`supabase/migrations/`](supabase/migrations/) (`0001_base.sql`, `0002_vagas.sql`…). Cada um pode rodar de novo sem problema.
 3. **Authentication → Users → Add user → Create new user**: seu e-mail e uma senha, com **Auto Confirm User** marcado.
 4. **Authentication → Sign In / Providers**: desligue **Allow new users to sign up** (só você entra).
 5. **Project Settings → API**: copie a *Project URL* e a *anon public key*.
@@ -31,7 +33,8 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → anon public key |
-| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys (opcional: sem ela a captura usa regras simples) |
+| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys. Obrigatória para o Vagas; a captura funciona sem ela, com regras simples |
+| `SERPAPI_KEY` | serpapi.com (plano grátis ~100 buscas/mês). Sem ela, a busca de vagas roda em modo demo |
 
 3. **Deploy**.
 

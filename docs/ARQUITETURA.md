@@ -34,9 +34,13 @@ Rotas públicas futuras (sem login, com token próprio): `/m/[codigo]` para o p�
 
 ## Fases
 1. **Base** (pronto): login, menu, captura e tarefas, Patrimônio com importação da planilha.
-2. **Ferramentas e carreira:** PDF (`pdfcompressor`, roda no navegador), Vagas (`vagascesar`), Currículo (`cv`, sem a parte de pagamento).
+2. **Ferramentas e carreira:** PDF (pronto, isolado em `public/modulos/pdf`), Vagas (pronto, `app/(studio)/vagas` + `app/api/vagas` + `lib/vagas`), Currículo (`cv`, sem a parte de pagamento).
 3. **Criação:** Mentimeter (`mentimeter`, trocar Socket.io por Supabase Realtime), Vídeos, Imagens e 3D (`estudio-ia`), Biblioteca única e fila de geração única com teto de gasto mensal.
 4. **Agente supervisor:** um supervisor com agentes por módulo (patrimônio, mercado, carreira, estúdio, agenda) que lê o banco e propõe ações para aprovação.
+
+## Como um módulo trazido de outro repositório entra
+- **Ferramenta só de navegador** (ex.: PDF): copiada inteira para `public/modulos/<id>/`, com `studio.css` (cores do Studio) e `studio.js` (avisa a altura), exibida por `components/ModuloEmbutido`. Roda num quadro próprio: se quebrar, o resto segue.
+- **App com servidor** (ex.: Vagas): código em `app/(studio)/<id>`, `app/api/<id>` e `lib/<id>`, usando o login do Studio (`requireUser`) e tabelas com prefixo. As cores originais ficam isoladas num escopo `.mod-<id>` em `globals.css`.
 
 ## Captura ("Anotar qualquer coisa")
 `POST /api/captura` devolve o que foi entendido (destino, tipo, prazo, hora, valor, prioridade) usando o Claude Haiku; sem `ANTHROPIC_API_KEY`, usa regras simples (`lib/captura.ts`). Nada é gravado até você confirmar (`confirmarCaptura` em `app/actions.ts`). Cada módulo novo deve entrar em `DESTINOS` e, quando fizer sentido, criar o registro dele a partir da captura.
