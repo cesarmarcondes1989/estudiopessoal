@@ -1,0 +1,7 @@
+/* Ajustes para rodar dentro do Estúdio Pessoal: mesmas cores e fontes do Studio, sempre escuro. */
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap");
+:root{--bg:#0b1433;--panel:#111c44;--panel-2:#18255a;--line:#25356f;--text:#eef1fb;--muted:#9aa5cf;--accent:#4fc1c6;--accent-2:#3b4fd8;--good:#5fd39a;--danger:#e8452c;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#0b1433;--panel:#111c44;--panel-2:#18255a;--line:#25356f;--text:#eef1fb;--muted:#9aa5cf}}
+body{font-family:"Red Hat Text",system-ui,sans-serif;background:transparent}
+h1,h2,h3,.section-title{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em}
+main{max-width:none;padding:0 0 24px}

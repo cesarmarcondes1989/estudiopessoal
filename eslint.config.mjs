@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Ferramentas isoladas e protótipo: código pronto, fora do lint
+    "public/**",
+    "docs/**",
   ]),
 ]);
 
