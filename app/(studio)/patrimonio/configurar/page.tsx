@@ -2,13 +2,31 @@ import Link from "next/link";
 import Head from "@/components/Head";
 import Importar from "@/components/patrimonio/Importar";
 import BotaoAcao from "@/components/BotaoAcao";
-import { carregarPatrimonio } from "@/lib/patrimonio";
+import { carregarPatrimonio, type Cenario } from "@/lib/patrimonio";
+import { QUEM_SAI } from "@/lib/cenarios";
 import { brl } from "@/lib/fmt";
 import { alternarConta, apagarCenario, apagarMeta, apagarPontos, salvarCenario, salvarConfig, salvarConta, salvarMeta, salvarPontos } from "../actions";
 
 const Campo = ({ nome, rotulo, ...p }: { nome: string; rotulo: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
   <div><label className="lbl" htmlFor={nome}>{rotulo}</label><input className="in" id={nome} name={nome} {...p} /></div>
 );
+
+function FormCenario({ c }: { c?: Cenario }) {
+  return (
+    <form action={salvarCenario} className="grid gap-x-3 items-end sm:grid-cols-2">
+      {c && <input type="hidden" name="id" value={c.id} />}
+      <Campo nome="nome" rotulo="Nome" placeholder="ex: Só César demitido" defaultValue={c?.nome} required />
+      <div><label className="lbl">Quem sai da empresa</label>
+        <select className="in" name="demitidos" defaultValue={c?.demitidos ?? "cesar"}>
+          {Object.entries(QUEM_SAI).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+        </select></div>
+      <Campo nome="verbas" rotulo="Verbas: férias, 13º, saldo (R$)" inputMode="decimal" defaultValue={c ? String(c.verbas) : undefined} />
+      <Campo nome="seguro" rotulo="Seguro-desemprego (R$)" inputMode="decimal" defaultValue={c ? String(c.seguro) : undefined} />
+      <label className="flex items-center gap-2 mt-3 sm:col-span-2"><input type="checkbox" name="vender_fixos" defaultChecked={c?.vender_fixos} className="w-[18px] h-[18px] accent-teal" /> Vender os bens fixos (imóveis)</label>
+      <button className="btn mt-3 sm:col-span-2">{c ? "Salvar cenário" : "Adicionar cenário"}</button>
+    </form>
+  );
+}
 
 export default async function Configurar() {
   const { config, contas, metas, cenarios, pontos } = await carregarPatrimonio();
@@ -75,18 +93,18 @@ export default async function Configurar() {
         </div>
 
         <div className="card">
-          <div className="card-t">Cenários de rescisão</div>
+          <div className="card-t">Cenários de saída <small>calculados com os saldos de hoje</small></div>
+          <p className="note mb-2">Cada cenário soma: dinheiro líquido de hoje + FGTS de quem sai (contas fixas com “FGTS” no nome) + multa de 40% + bens fixos, se vender + verbas + seguro-desemprego. Sem desconto na venda.</p>
           {cenarios.map((c) => (
-            <div key={c.id} className="row"><b>{c.nome}</b><span className="val">{brl(c.total)}</span>
-              <BotaoAcao acao={apagarCenario.bind(null, c.id)} confirmar={`Apagar "${c.nome}"?`}>apagar</BotaoAcao></div>
+            <details key={c.id} className="row block">
+              <summary className="flex items-center gap-2 cursor-pointer list-none"><b>{c.nome}</b>
+                <span className="note">{QUEM_SAI[c.demitidos]}{c.vender_fixos ? " · vende os fixos" : ""}</span><span className="note ml-auto">editar ▾</span></summary>
+              <FormCenario c={c} />
+              <BotaoAcao acao={apagarCenario.bind(null, c.id)} confirmar={`Apagar "${c.nome}"?`}>apagar cenário</BotaoAcao>
+            </details>
           ))}
-          <form action={salvarCenario} className="grid gap-x-3 items-end sm:grid-cols-2">
-            <Campo nome="nome" rotulo="Nome" placeholder="ex: Demissão sem justa causa" required />
-            <Campo nome="liquido" rotulo="Patrimônio líquido no cenário (R$)" inputMode="decimal" />
-            <Campo nome="verbas" rotulo="Verbas (R$)" inputMode="decimal" />
-            <Campo nome="seguro" rotulo="Seguro-desemprego (R$)" inputMode="decimal" />
-            <button className="btn mt-3 sm:col-span-2">Adicionar cenário</button>
-          </form>
+          <p className="note mt-3">Novo cenário</p>
+          <FormCenario />
         </div>
       </div>
 

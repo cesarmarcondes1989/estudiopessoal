@@ -106,7 +106,7 @@ export default async function Patrimonio() {
               );
             }) : <p className="note">Cadastre em Configurar.</p>}
           </div>
-          <div className="card"><div className="card-t">E se eu sair da empresa?</div><Rescisao cenarios={cenarios} custo={config.custo_mensal} liquido={L} selic={ind.selic} /></div>
+          <div className="card"><div className="card-t">E se eu sair da empresa?</div><Rescisao cenarios={cenarios} contas={contas} custo={config.custo_mensal} liquido={L} total={T} selic={ind.selic} /></div>
         </div>
       </div>
     </>

@@ -79,11 +79,14 @@ export async function apagarMeta(id: number) {
 export async function salvarCenario(form: FormData) {
   const supabase = await supabaseServer();
   const id = Number(form.get("id")) || null;
-  const liquido = n(form.get("liquido")) ?? 0, verbas = n(form.get("verbas")) ?? 0, seguro = n(form.get("seguro")) ?? 0;
-  const row = { nome: String(form.get("nome") ?? "").trim() || "Cenário", liquido, verbas, seguro, total: n(form.get("total")) ?? liquido + verbas + seguro, ordem: Number(form.get("ordem")) || 0 };
-  ok((id ? await supabase.from("pat_cenarios").update(row).eq("id", id) : await supabase.from("pat_cenarios").insert(row)).error);
+  const verbas = n(form.get("verbas")) ?? 0, seguro = n(form.get("seguro")) ?? 0;
+  const d = String(form.get("demitidos") ?? "nenhum");
+  const demitidos = ["nenhum", "cesar", "ana", "ambos"].includes(d) ? d : "nenhum";
+  const row = { nome: String(form.get("nome") ?? "").trim() || "Cenário", verbas, seguro, demitidos, vender_fixos: form.get("vender_fixos") === "on" };
+  ok((id ? await supabase.from("pat_cenarios").update(row).eq("id", id) : await supabase.from("pat_cenarios").insert({ ...row, ordem: Number(form.get("ordem")) || 0 })).error);
   pronto();
 }
+
 export async function apagarCenario(id: number) {
   const supabase = await supabaseServer();
   ok((await supabase.from("pat_cenarios").delete().eq("id", id)).error);
@@ -135,6 +138,13 @@ function mesISO(v: unknown): string | null {
   m = s.match(/^(\d{4})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-01`;
   return null;
+}
+
+// Quem sai e se vende os bens, deduzido do nome do cenário na planilha ("Só César demitido", "Vender tudo"…)
+function pelaPlanilha(nome: string) {
+  const vender_fixos = /vend/i.test(nome);
+  const demitidos = /ambos/i.test(nome) || vender_fixos ? "ambos" : /c[ée]sar/i.test(nome) ? "cesar" : /\bana\b/i.test(nome) ? "ana" : "nenhum";
+  return { demitidos, vender_fixos };
 }
 
 export async function importarPlanilha(): Promise<string | null> {
@@ -196,7 +206,7 @@ export async function importarPlanilha(): Promise<string | null> {
 
     // cenários de rescisão (linhas 19-21), só se ainda não houver nenhum
     const { count } = await supabase.from("pat_cenarios").select("id", { count: "exact", head: true });
-    const cen = [19, 20, 21].map((r, i) => ({ nome: gS(tR, r, 2) ?? `Cenário ${i + 1}`, liquido: gN(tR, r, 3) ?? 0, verbas: gN(tR, r, 4) ?? 0, seguro: gN(tR, r, 5) ?? 0, total: gN(tR, r, 6) ?? 0, ordem: i }))
+    const cen = [19, 20, 21].map((r, i) => { const nome = gS(tR, r, 2) ?? `Cenário ${i + 1}`; return { nome, liquido: gN(tR, r, 3) ?? 0, verbas: gN(tR, r, 4) ?? 0, seguro: gN(tR, r, 5) ?? 0, total: gN(tR, r, 6) ?? 0, ordem: i, ...pelaPlanilha(nome) }; })
       .filter((c) => c.total > 0);
     if (!count && cen.length) ok((await supabase.from("pat_cenarios").insert(cen)).error);
 

@@ -3,7 +3,7 @@ import { supabaseServer } from "./supabase/server";
 export type Conta = { id: number; nome: string; dono: "César" | "Ana" | "Casal"; tipo: "liquido" | "fixo"; ordem: number; ativa: boolean; saldo: number | null; saldo_mes: string | null };
 export type Hist = { mes: string; liquido: number; fixo: number };
 export type Meta = { id: number; ano: number; meta: number; realizado: number | null };
-export type Cenario = { id: number; nome: string; liquido: number; verbas: number; seguro: number; total: number; ordem: number };
+export type Cenario = { id: number; nome: string; liquido: number; verbas: number; seguro: number; total: number; ordem: number; demitidos: "nenhum" | "cesar" | "ana" | "ambos"; vender_fixos: boolean };
 export type Pontos = { id: number; programa: string; pontos: number; obs: string | null };
 export type Config = { custo_mensal: number; meta_valor: number; meta_ano: number; planilha_id: string | null };
 
@@ -17,7 +17,7 @@ export async function carregarPatrimonio() {
     supabase.from("pat_saldos").select("conta_id,mes,valor").order("mes", { ascending: false }),
     supabase.from("pat_historico").select("mes,liquido,fixo").order("mes"),
     supabase.from("pat_metas").select("id,ano,meta,realizado").order("ano"),
-    supabase.from("pat_cenarios").select("id,nome,liquido,verbas,seguro,total,ordem").order("ordem"),
+    supabase.from("pat_cenarios").select("id,nome,liquido,verbas,seguro,total,ordem,demitidos,vender_fixos").order("ordem"),
     supabase.from("pat_pontos").select("id,programa,pontos,obs").order("pontos", { ascending: false }),
   ]);
   // último saldo de cada conta
