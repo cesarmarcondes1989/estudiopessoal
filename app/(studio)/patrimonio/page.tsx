@@ -2,6 +2,7 @@ import Link from "next/link";
 import Head from "@/components/Head";
 import Evolucao from "@/components/patrimonio/Evolucao";
 import FecharMes from "@/components/patrimonio/FecharMes";
+import { SaldoConta } from "@/components/patrimonio/Contas";
 import Rescisao from "@/components/patrimonio/Rescisao";
 import { carregarPatrimonio, indicadores } from "@/lib/patrimonio";
 import { mesesDeLiberdade, textoMeses } from "@/lib/liberdade";
@@ -53,7 +54,7 @@ export default async function Patrimonio() {
           <Link href="/patrimonio/configurar" className="btn-g">Configurar</Link>
         </div>
       </Head>
-      <FecharMes contas={contas} liquidoAnterior={L} />
+      <FecharMes contas={contas} liquidoAnterior={L} dolar={ind.dolar} />
 
       <div className="grid gap-3.5 mb-3.5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))] mt-3.5">
         <div className="card"><p className="note text-[13px]">Patrimônio total</p><div className="num text-[28px]">{brlCurto(T)}</div>
@@ -87,10 +88,10 @@ export default async function Patrimonio() {
         <div className="card"><div className="card-t">Onde está o dinheiro <small>{contas.filter((c) => c.ativa).length} contas e bens</small></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
-              <thead><tr className="text-mut text-left"><th className="py-1.5 font-medium">Conta</th><th className="font-medium">Dono</th><th className="font-medium">Tipo</th><th className="text-right font-medium">Valor</th></tr></thead>
+              <thead><tr className="text-mut text-left"><th className="py-1.5 font-medium">Conta</th><th className="font-medium px-2">Dono</th><th className="font-medium px-2">Tipo</th><th className="text-right font-medium">Valor</th></tr></thead>
               <tbody>{contas.filter((c) => c.ativa).map((c) => (
-                <tr key={c.id} className="border-t border-line"><td className="py-2">{c.nome}</td><td>{c.dono}</td><td><span className="tag">{c.tipo === "liquido" ? "líquido" : "fixo"}</span></td>
-                  <td className="text-right whitespace-nowrap tabular-nums">{brl(c.saldo)}</td></tr>
+                <tr key={c.id} className="border-t border-line"><td className="py-2 pr-2">{c.nome}</td><td className="px-2">{c.dono}</td><td className="px-2"><span className="tag">{c.tipo === "liquido" ? "líquido" : "fixo"}</span></td>
+                  <td className="text-right whitespace-nowrap tabular-nums"><SaldoConta c={c} /></td></tr>
               ))}</tbody>
             </table>
           </div>

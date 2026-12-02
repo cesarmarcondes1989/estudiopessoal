@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
+import { indicadores } from "@/lib/patrimonio";
 
 const n = (v: FormDataEntryValue | null) => {
-  const s = String(v ?? "").trim().replace(/[R$\s]/g, "");
+  const s = String(v ?? "").trim().replace(/[A-Za-z$\s]/g, "");
   if (!s) return null;
   // aceita "1.234,56" e "1234.56"
   const norm = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s;
@@ -14,27 +15,84 @@ const ok = (error: { message: string } | null) => { if (error) throw new Error(e
 const pronto = () => revalidatePath("/", "layout");
 
 // ── Fechar o mês: grava o saldo de cada conta e o total do mês ──
+// Dólar do dia (mesma fonte dos indicadores do Patrimônio).
+async function dolarHoje(): Promise<number | null> {
+  return (await indicadores()).dolar;
+}
+
+// Converte o que foi digitado: contas em dólar recebem US$ e viram reais com o dólar do dia.
+type LinhaSaldo = { conta_id: number; mes: string; valor: number; valor_moeda: number | null; cotacao: number | null };
+function linhaSaldo(conta: { id: number; moeda?: string | null }, mes: string, digitado: number, dolar: number | null): LinhaSaldo {
+  if (conta.moeda !== "USD") return { conta_id: conta.id, mes, valor: digitado, valor_moeda: null, cotacao: null };
+  if (!dolar) throw new Error("Não consegui a cotação do dólar agora. Tente de novo em instantes.");
+  return { conta_id: conta.id, mes, valor: Math.round(digitado * dolar * 100) / 100, valor_moeda: digitado, cotacao: dolar };
+}
+
+// Refaz o total do mês: o último saldo de cada conta ativa até aquele mês.
+async function recalcularMes(supabase: Awaited<ReturnType<typeof supabaseServer>>, mes: string) {
+  const [{ data: contas }, { data: saldos }] = await Promise.all([
+    supabase.from("pat_contas").select("id,tipo").eq("ativa", true),
+    supabase.from("pat_saldos").select("conta_id,mes,valor").lte("mes", mes).order("mes", { ascending: false }),
+  ]);
+  const ult = new Map<number, number>();
+  for (const s of saldos ?? []) if (!ult.has(s.conta_id)) ult.set(s.conta_id, Number(s.valor));
+  let liquido = 0, fixo = 0;
+  for (const c of contas ?? []) { const v = ult.get(c.id) ?? 0; if (c.tipo === "liquido") liquido += v; else fixo += v; }
+  ok((await supabase.from("pat_historico").upsert({ mes, liquido, fixo }, { onConflict: "user_id,mes" })).error);
+}
+
 export async function fecharMes(_: string | null, form: FormData): Promise<string | null> {
   const mes = String(form.get("mes") ?? "");
   if (!/^\d{4}-\d{2}-01$/.test(mes)) return "Mês inválido.";
   const supabase = await supabaseServer();
-  const { data: contas } = await supabase.from("pat_contas").select("id,tipo").eq("ativa", true);
-  const linhas: { conta_id: number; mes: string; valor: number }[] = [];
-  let liquido = 0, fixo = 0;
-  for (const c of contas ?? []) {
-    const v = n(form.get(`c${c.id}`));
-    if (v == null) continue;
-    linhas.push({ conta_id: c.id, mes, valor: v });
-    if (c.tipo === "liquido") liquido += v; else fixo += v;
-  }
+  const { data: contas } = await supabase.from("pat_contas").select("id,tipo,moeda").eq("ativa", true);
+  const temDolar = (contas ?? []).some((c) => c.moeda === "USD");
+  const dolar = temDolar ? await dolarHoje() : null;
+  const linhas: LinhaSaldo[] = [];
+  try {
+    for (const c of contas ?? []) {
+      const v = n(form.get(`c${c.id}`));
+      if (v != null) linhas.push(linhaSaldo(c, mes, v, dolar));
+    }
+  } catch (e) { return (e as Error).message; }
   if (!linhas.length) return "Preencha pelo menos um saldo.";
   ok((await supabase.from("pat_saldos").upsert(linhas, { onConflict: "conta_id,mes" })).error);
-  ok((await supabase.from("pat_historico").upsert({ mes, liquido, fixo }, { onConflict: "user_id,mes" })).error);
+  await recalcularMes(supabase, mes);
   pronto();
   return "ok";
 }
 
-// ── Configuração ──
+// Edita uma conta (nome, dono, tipo, moeda) e, se informado, o saldo do último mês dela.
+export async function editarConta(_: string | null, form: FormData): Promise<string | null> {
+  const supabase = await supabaseServer();
+  const id = Number(form.get("id"));
+  if (!id) return "Conta inválida.";
+  const nome = String(form.get("nome") ?? "").trim();
+  if (!nome) return "Dê um nome para a conta.";
+  const dono = String(form.get("dono")), tipo = String(form.get("tipo")), moeda = form.get("moeda") === "USD" ? "USD" : "BRL";
+  if (!["César", "Ana", "Casal"].includes(dono) || !["liquido", "fixo"].includes(tipo)) return "Dados inválidos.";
+  const { error } = await supabase.from("pat_contas").update({ nome, dono, tipo, moeda }).eq("id", id);
+  if (error) return error.message;
+
+  const v = n(form.get("saldo"));
+  if (v != null) {
+    const { data: u } = await supabase.from("pat_saldos").select("mes").eq("conta_id", id).order("mes", { ascending: false }).limit(1).maybeSingle();
+    const { data: h } = await supabase.from("pat_historico").select("mes").order("mes", { ascending: false }).limit(1).maybeSingle();
+    const mes = u?.mes ?? h?.mes ?? new Date().toISOString().slice(0, 7) + "-01";
+    try {
+      const linha = linhaSaldo({ id, moeda }, mes, v, moeda === "USD" ? await dolarHoje() : null);
+      ok((await supabase.from("pat_saldos").upsert(linha, { onConflict: "conta_id,mes" })).error);
+    } catch (e) { return (e as Error).message; }
+    await recalcularMes(supabase, mes);
+  } else {
+    // mudou o tipo ou arquivou: o total do último mês muda junto
+    const { data: h } = await supabase.from("pat_historico").select("mes").order("mes", { ascending: false }).limit(1).maybeSingle();
+    if (h?.mes) await recalcularMes(supabase, h.mes);
+  }
+  pronto();
+  return "ok";
+}
+
 export async function salvarConfig(form: FormData) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
@@ -52,7 +110,7 @@ export async function salvarConfig(form: FormData) {
 export async function salvarConta(form: FormData) {
   const supabase = await supabaseServer();
   const id = Number(form.get("id")) || null;
-  const row = { nome: String(form.get("nome") ?? "").trim(), dono: String(form.get("dono")), tipo: String(form.get("tipo")), ordem: Number(form.get("ordem")) || 0 };
+  const row = { nome: String(form.get("nome") ?? "").trim(), dono: String(form.get("dono")), tipo: String(form.get("tipo")), moeda: form.get("moeda") === "USD" ? "USD" : "BRL", ordem: Number(form.get("ordem")) || 0 };
   if (!row.nome) return;
   ok((id ? await supabase.from("pat_contas").update(row).eq("id", id) : await supabase.from("pat_contas").insert(row)).error);
   pronto();
@@ -60,6 +118,8 @@ export async function salvarConta(form: FormData) {
 export async function alternarConta(id: number, ativa: boolean) {
   const supabase = await supabaseServer();
   ok((await supabase.from("pat_contas").update({ ativa }).eq("id", id)).error);
+  const { data: h } = await supabase.from("pat_historico").select("mes").order("mes", { ascending: false }).limit(1).maybeSingle();
+  if (h?.mes) await recalcularMes(supabase, h.mes);
   pronto();
 }
 

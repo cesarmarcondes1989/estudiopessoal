@@ -1,6 +1,13 @@
 import { supabaseServer } from "./supabase/server";
 
-export type Conta = { id: number; nome: string; dono: "César" | "Ana" | "Casal"; tipo: "liquido" | "fixo"; ordem: number; ativa: boolean; saldo: number | null; saldo_mes: string | null };
+export type Conta = {
+  id: number; nome: string; dono: "César" | "Ana" | "Casal"; tipo: "liquido" | "fixo"; ordem: number; ativa: boolean;
+  moeda: "BRL" | "USD";
+  saldo: number | null;          // sempre em reais
+  saldo_mes: string | null;
+  saldo_moeda: number | null;    // em US$, nas contas em dólar
+  cotacao: number | null;        // dólar usado na conversão
+};
 export type Hist = { mes: string; liquido: number; fixo: number };
 export type Meta = { id: number; ano: number; meta: number; realizado: number | null };
 export type Cenario = { id: number; nome: string; liquido: number; verbas: number; seguro: number; total: number; ordem: number; demitidos: "nenhum" | "cesar" | "ana" | "ambos"; vender_fixos: boolean };
@@ -13,20 +20,24 @@ export async function carregarPatrimonio() {
   const supabase = await supabaseServer();
   const [cfg, contas, saldos, hist, metas, cen, pts] = await Promise.all([
     supabase.from("pat_config").select("custo_mensal,meta_valor,meta_ano,planilha_id").maybeSingle(),
-    supabase.from("pat_contas").select("id,nome,dono,tipo,ordem,ativa").order("tipo").order("ordem").order("nome"),
-    supabase.from("pat_saldos").select("conta_id,mes,valor").order("mes", { ascending: false }),
+    supabase.from("pat_contas").select("id,nome,dono,tipo,ordem,ativa,moeda").order("tipo").order("ordem").order("nome"),
+    supabase.from("pat_saldos").select("conta_id,mes,valor,valor_moeda,cotacao").order("mes", { ascending: false }),
     supabase.from("pat_historico").select("mes,liquido,fixo").order("mes"),
     supabase.from("pat_metas").select("id,ano,meta,realizado").order("ano"),
     supabase.from("pat_cenarios").select("id,nome,liquido,verbas,seguro,total,ordem,demitidos,vender_fixos").order("ordem"),
     supabase.from("pat_pontos").select("id,programa,pontos,obs").order("pontos", { ascending: false }),
   ]);
   // último saldo de cada conta
-  const ultimo = new Map<number, { mes: string; valor: number }>();
-  for (const s of saldos.data ?? []) if (!ultimo.has(s.conta_id)) ultimo.set(s.conta_id, { mes: s.mes, valor: Number(s.valor) });
+  const ultimo = new Map<number, { mes: string; valor: number; moeda: number | null; cotacao: number | null }>();
+  for (const s of saldos.data ?? []) if (!ultimo.has(s.conta_id))
+    ultimo.set(s.conta_id, { mes: s.mes, valor: Number(s.valor), moeda: s.valor_moeda == null ? null : Number(s.valor_moeda), cotacao: s.cotacao == null ? null : Number(s.cotacao) });
   const num = <T extends Record<string, unknown>>(o: T, ks: (keyof T)[]) => { const r = { ...o }; ks.forEach((k) => { if (r[k] != null) (r[k] as unknown) = Number(r[k]); }); return r; };
   return {
     config: cfg.data ? (num(cfg.data, ["custo_mensal", "meta_valor"]) as Config) : CONFIG_PADRAO,
-    contas: (contas.data ?? []).map((c) => ({ ...c, saldo: ultimo.get(c.id)?.valor ?? null, saldo_mes: ultimo.get(c.id)?.mes ?? null })) as Conta[],
+    contas: (contas.data ?? []).map((c) => {
+      const u = ultimo.get(c.id);
+      return { ...c, moeda: c.moeda ?? "BRL", saldo: u?.valor ?? null, saldo_mes: u?.mes ?? null, saldo_moeda: u?.moeda ?? null, cotacao: u?.cotacao ?? null };
+    }) as Conta[],
     historico: (hist.data ?? []).map((h) => num(h, ["liquido", "fixo"])) as Hist[],
     metas: (metas.data ?? []).map((m) => num(m, ["meta", "realizado"])) as Meta[],
     cenarios: (cen.data ?? []).map((c) => num(c, ["liquido", "verbas", "seguro", "total"])) as Cenario[],

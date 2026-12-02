@@ -2,10 +2,11 @@ import Link from "next/link";
 import Head from "@/components/Head";
 import Importar from "@/components/patrimonio/Importar";
 import BotaoAcao from "@/components/BotaoAcao";
-import { carregarPatrimonio, type Cenario } from "@/lib/patrimonio";
+import { carregarPatrimonio, indicadores, type Cenario } from "@/lib/patrimonio";
+import Contas from "@/components/patrimonio/Contas";
 import { QUEM_SAI } from "@/lib/cenarios";
 import { brl } from "@/lib/fmt";
-import { alternarConta, apagarCenario, apagarMeta, apagarPontos, salvarCenario, salvarConfig, salvarConta, salvarMeta, salvarPontos } from "../actions";
+import { apagarCenario, apagarMeta, apagarPontos, salvarCenario, salvarConfig, salvarConta, salvarMeta, salvarPontos } from "../actions";
 
 const Campo = ({ nome, rotulo, ...p }: { nome: string; rotulo: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
   <div><label className="lbl" htmlFor={nome}>{rotulo}</label><input className="in" id={nome} name={nome} {...p} /></div>
@@ -29,7 +30,7 @@ function FormCenario({ c }: { c?: Cenario }) {
 }
 
 export default async function Configurar() {
-  const { config, contas, metas, cenarios, pontos } = await carregarPatrimonio();
+  const [{ config, contas, metas, cenarios, pontos }, ind] = await Promise.all([carregarPatrimonio(), indicadores()]);
   return (
     <>
       <Head titulo="Configurar patrimônio" sub="Contas, metas, cenários e de onde importar o histórico.">
@@ -55,23 +56,13 @@ export default async function Configurar() {
       </div>
 
       <div className="card mt-3.5">
-        <div className="card-t">Contas e bens <small>arquivar tira do total e do fechamento</small></div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-            <thead><tr className="text-mut text-left"><th className="py-1.5 font-medium">Nome</th><th className="font-medium">Dono</th><th className="font-medium">Tipo</th><th className="text-right font-medium">Último saldo</th><th /></tr></thead>
-            <tbody>{contas.map((c) => (
-              <tr key={c.id} className={`border-t border-line ${c.ativa ? "" : "opacity-50"}`}>
-                <td className="py-2">{c.nome}</td><td>{c.dono}</td><td>{c.tipo === "liquido" ? "líquido" : "fixo"}</td>
-                <td className="text-right tabular-nums whitespace-nowrap">{brl(c.saldo)}</td>
-                <td className="text-right pl-3"><BotaoAcao acao={alternarConta.bind(null, c.id, !c.ativa)}>{c.ativa ? "arquivar" : "reativar"}</BotaoAcao></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-        <form action={salvarConta} className="grid gap-x-3 items-end sm:grid-cols-[2fr_1fr_1fr_auto] mt-2">
+        <div className="card-t">Contas e bens <small>toque numa conta para editar</small></div>
+        <Contas contas={contas} dolar={ind.dolar} />
+        <form action={salvarConta} className="grid gap-x-3 items-end sm:grid-cols-[2fr_1fr_1fr_1fr_auto] mt-3">
           <Campo nome="nome" rotulo="Nova conta" placeholder="ex: XP Investimentos" required />
           <div><label className="lbl" htmlFor="dono">Dono</label><select className="in" id="dono" name="dono"><option>César</option><option>Ana</option><option>Casal</option></select></div>
           <div><label className="lbl" htmlFor="tipo">Tipo</label><select className="in" id="tipo" name="tipo"><option value="liquido">líquido</option><option value="fixo">fixo</option></select></div>
+          <div><label className="lbl" htmlFor="moeda">Moeda</label><select className="in" id="moeda" name="moeda"><option value="BRL">R$</option><option value="USD">US$</option></select></div>
           <button className="btn mt-3">Adicionar</button>
         </form>
       </div>
