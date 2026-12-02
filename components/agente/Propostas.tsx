@@ -15,7 +15,7 @@ export default function Propostas({ itens, compacto = false }: { itens: Proposta
       {lista.slice(0, compacto ? 3 : 50).map((p) => (
         <div key={p.id} className="row">
           <div className="flex-1 min-w-[180px]">
-            <div className="font-semibold">{p.resumo}</div>
+            <div className="font-semibold">{p.resumo}{p.origem === "rotina" && <span className="tag ml-2 align-middle">tarefa parada</span>}</div>
             {p.motivo && <div className="note">{p.motivo}</div>}
           </div>
           <div className="flex gap-1.5">

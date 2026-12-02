@@ -20,7 +20,7 @@ export default function Briefing({ texto, quando }: { texto: string | null; quan
   return (
     <div>
       {texto ? <p className="whitespace-pre-wrap leading-relaxed">{texto}</p>
-        : <p className="note">Ainda sem briefing hoje. O agente consulta todos os módulos e traz o que importa, em menos de um minuto.</p>}
+        : <p className="note">Ainda sem briefing hoje. Ele roda sozinho todo dia às 7h; se quiser agora, gere abaixo.</p>}
       <div className="flex items-center gap-3 mt-3">
         <button className={texto ? "btn-g" : "btn"} onClick={gerar} disabled={gerando}>{gerando ? "Consultando os módulos…" : texto ? "Refazer" : "Gerar briefing"}</button>
         {quando && <span className="note">gerado às {quando}</span>}

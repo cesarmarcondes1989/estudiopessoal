@@ -3,8 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Renova a sessão do Supabase a cada requisição e manda quem não está logado para /login.
 // Rotas públicas (sem login): /login, /auth, /m/* (público do Mentimeter) e a API do
-// Mentimeter (ela mesma exige login nas ações do apresentador).
-const PUBLICAS = ["/login", "/auth", "/m", "/api/mentimeter"];
+// Mentimeter (ela mesma exige login nas ações do apresentador) e a rotina diária do agente
+// (protegida pelo CRON_SECRET, que só a Vercel conhece).
+const PUBLICAS = ["/login", "/auth", "/m", "/api/mentimeter", "/api/agente/rotina"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

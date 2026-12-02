@@ -10,7 +10,7 @@ import { stageLabel } from "@/lib/vagas/constants";
 // - "ver_*" são os especialistas de cada módulo: leem os dados com o login do usuário (RLS).
 // - "propor_*" não mudam nada: gravam uma proposta que só vale depois do seu "Aplicar".
 
-export type Contexto = { supabase: SupabaseClient; conversaId: string | null; origem: "chat" | "briefing" };
+export type Contexto = { supabase: SupabaseClient; conversaId: string | null; origem: "chat" | "briefing" | "rotina" };
 type Ferramenta = { def: Anthropic.Beta.BetaTool; rodar: (input: unknown, ctx: Contexto) => Promise<unknown> };
 
 const semEntrada = { type: "object" as const, properties: {}, additionalProperties: false };
@@ -178,9 +178,9 @@ const camposTarefa = {
 };
 const motivo = { type: "string", description: "Uma frase: por que você está propondo isso" };
 
-async function gravarProposta(ctx: Contexto, acao: string, resumo: string, motivoTxt: string | undefined, dados: unknown) {
+async function gravarProposta(ctx: Contexto, acao: string, resumo: string, motivoTxt: string | undefined, dados: unknown, tarefaId: number | null) {
   const { data, error } = await ctx.supabase.from("ag_propostas")
-    .insert({ acao, resumo, motivo: motivoTxt ?? null, dados, origem: ctx.origem, conversa_id: ctx.conversaId }).select("id").single();
+    .insert({ acao, resumo, motivo: motivoTxt ?? null, dados, origem: ctx.origem, conversa_id: ctx.conversaId, tarefa_id: tarefaId }).select("id").single();
   if (error) throw new Error(error.message);
   return { proposta: data.id, status: "aguardando o César aprovar na tela" };
 }
@@ -189,12 +189,16 @@ const proporCriar: Ferramenta = {
   def: {
     name: "propor_criar_tarefa",
     description: "Propõe uma tarefa nova. Não cria nada: aparece como proposta para o César aprovar. Inclua detalhamento e, quando fizer sentido, data para finalizar e checklist.",
-    input_schema: { type: "object", properties: { ...camposTarefa, motivo }, required: ["titulo", "motivo"] },
+    input_schema: {
+      type: "object",
+      properties: { ...camposTarefa, motivo, tarefa_id: { type: "integer", description: "Se esta tarefa nova destrava uma tarefa existente parada, o id dela" } },
+      required: ["titulo", "motivo"],
+    },
   },
   async rodar(input, ctx) {
-    const { motivo: m, ...resto } = input as { motivo?: string } & Record<string, unknown>;
+    const { motivo: m, tarefa_id, ...resto } = input as { motivo?: string; tarefa_id?: number } & Record<string, unknown>;
     const d = DadosTarefa.parse(resto);
-    return gravarProposta(ctx, "criar_tarefa", `Criar tarefa: ${d.titulo}${d.prazo ? ` (até ${d.prazo})` : ""}`, m, d);
+    return gravarProposta(ctx, "criar_tarefa", `Criar tarefa: ${d.titulo}${d.prazo ? ` (até ${d.prazo})` : ""}`, m, d, Number.isInteger(tarefa_id) ? Number(tarefa_id) : null);
   },
 };
 
@@ -213,7 +217,7 @@ const proporAtualizar: Ferramenta = {
     const { data } = await ctx.supabase.from("tarefas").select("titulo").eq("id", i.id).maybeSingle();
     if (!data) throw new Error(`Tarefa ${i.id} não existe.`);
     const o = Object.keys(i.alteracoes).map((k) => ({ titulo: "título", notas: "detalhamento", prazo: "prazo", hora: "hora", prioridade: "prioridade", modulo: "módulo", subtarefas: "checklist" })[k] ?? k);
-    return gravarProposta(ctx, "atualizar_tarefa", `Mudar ${o.join(", ")} de “${data.titulo}”${i.alteracoes.prazo ? ` → ${i.alteracoes.prazo}` : ""}`, i.motivo, { id: i.id, alteracoes: i.alteracoes });
+    return gravarProposta(ctx, "atualizar_tarefa", `Mudar ${o.join(", ")} de “${data.titulo}”${i.alteracoes.prazo ? ` → ${i.alteracoes.prazo}` : ""}`, i.motivo, { id: i.id, alteracoes: i.alteracoes }, i.id);
   },
 };
 
@@ -227,7 +231,7 @@ const proporConcluir: Ferramenta = {
     const i = z.object({ id: z.number().int(), motivo: z.string().optional() }).parse(input);
     const { data } = await ctx.supabase.from("tarefas").select("titulo").eq("id", i.id).maybeSingle();
     if (!data) throw new Error(`Tarefa ${i.id} não existe.`);
-    return gravarProposta(ctx, "concluir_tarefa", `Concluir “${data.titulo}”`, i.motivo, { id: i.id });
+    return gravarProposta(ctx, "concluir_tarefa", `Concluir “${data.titulo}”`, i.motivo, { id: i.id }, i.id);
   },
 };
 

@@ -19,7 +19,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **Modelos 3D** (fase 3): foto ou texto → .glb com textura, no fal.ai (TRELLIS.2) ou na sua GPU (RunPod). Código do `estudio-ia`.
 - **Imagens** (fase 3): texto e referências → imagem (Nano Banana Pro ou FLUX), com galeria.
 - **Biblioteca**: tudo o que você gerou num lugar só.
-- **Agente** (fase 4): conversa com o Claude (Opus 5.5) que consulta os especialistas de cada módulo (tarefas, patrimônio, vagas, criação, Mentimeter, anotações), gera o briefing do dia e transforma sugestões em propostas. Nada muda sem você clicar em Aplicar. Tabelas `ag_*`.
+- **Agente** (fase 4): conversa com o Claude (Opus 5.5) que consulta os especialistas de cada módulo (tarefas, patrimônio, vagas, criação, Mentimeter, anotações), gera o briefing do dia e transforma sugestões em propostas. Nada muda sem você clicar em Aplicar. Todo dia às 7h17 (Vercel Cron, `vercel.json`) a rotina gera o briefing e propõe uma solução para cada tarefa parada há mais de 2 dias (novo prazo, checklist em passos pequenos, concluir ou criar a etapa que falta); a mesma tarefa só volta a receber proposta depois de 7 dias. Precisa de `CRON_SECRET` na Vercel. Tabelas `ag_*`.
 
 ## Colocar no ar
 
@@ -44,6 +44,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 | `BLOB_READ_WRITE_TOKEN` | Opcional: Vercel → Storage → Blob (guarda os vídeos para sempre) |
 | `RUNPOD_API_KEY`, `RUNPOD_3D_ENDPOINT_ID` | Opcional: 3D na sua GPU |
 | `SERPAPI_KEY` | serpapi.com (plano grátis ~100 buscas/mês). Sem ela, a busca de vagas roda em modo demo |
+| `CRON_SECRET` | Invente uma senha longa (32+ caracteres). A Vercel usa para chamar a rotina diária do agente |
 
 3. **Deploy**.
 
