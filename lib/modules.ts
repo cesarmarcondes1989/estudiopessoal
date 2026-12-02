@@ -2,7 +2,7 @@
 export type Modulo = {
   id: string;
   nome: string;
-  grupo: "Visão" | "Criar" | "Ferramentas" | "Carreira" | "Em breve";
+  grupo: "Visão" | "Criar" | "Ferramentas" | "Carreira";
   cor: string;
   href: string;
   pronto: boolean;
@@ -12,6 +12,7 @@ export type Modulo = {
 
 export const MODULOS: Modulo[] = [
   { id: "inicio", nome: "Início", grupo: "Visão", cor: "#4fc1c6", href: "/", pronto: true, resumo: "Tudo o que está rodando, num lugar só." },
+  { id: "agente", nome: "Agente", grupo: "Visão", cor: "#f7e463", href: "/agente", pronto: true, resumo: "Supervisor que lê todos os módulos, faz o briefing do dia e propõe ações." },
   { id: "tarefas", nome: "Tarefas", grupo: "Visão", cor: "#5fd39a", href: "/tarefas", pronto: true, resumo: "Escreva do jeito que vier; o Studio guarda no lugar certo." },
   { id: "patrimonio", nome: "Patrimônio", grupo: "Visão", cor: "#f7e463", href: "/patrimonio", pronto: true, resumo: "Evolução, previsão até a meta e fechamento do mês." },
   { id: "mentimeter", nome: "Mentimeter", grupo: "Criar", cor: "#3b4fd8", href: "/mentimeter", pronto: true, origem: "mentimeter", resumo: "Apresentações com votação ao vivo pelo celular." },
@@ -21,10 +22,9 @@ export const MODULOS: Modulo[] = [
   { id: "biblioteca", nome: "Biblioteca", grupo: "Criar", cor: "#9aa5cf", href: "/biblioteca", pronto: true, resumo: "Tudo o que você gerou, num só lugar." },
   { id: "pdf", nome: "PDF", grupo: "Ferramentas", cor: "#5fd39a", href: "/pdf", pronto: true, origem: "pdfcompressor", resumo: "Comprimir, separar, juntar e imagens → PDF." },
   { id: "vagas", nome: "Vagas", grupo: "Carreira", cor: "#4fc1c6", href: "/vagas", pronto: true, origem: "vagascesar", resumo: "Busca com IA, CV sob medida e quadro de candidaturas." },
-  { id: "agente", nome: "Agente supervisor", grupo: "Em breve", cor: "#f7e463", href: "/agente", pronto: false, resumo: "Supervisor que coordena agentes por módulo e propõe ações." },
 ];
 
-export const GRUPOS = ["Visão", "Criar", "Ferramentas", "Carreira", "Em breve"] as const;
+export const GRUPOS = ["Visão", "Criar", "Ferramentas", "Carreira"] as const;
 
 // destinos aceitos pela captura
 export const DESTINOS = ["Tarefas", "Patrimônio", "Vagas", "Mentimeter", "Vídeos", "Imagens", "Modelos 3D", "PDF"] as const;

@@ -5,6 +5,7 @@ import { DESTINOS, type Destino } from "./modules";
 // O que a captura entende de uma frase solta.
 export const Entendimento = z.object({
   titulo: z.string(),
+  notas: z.string().nullable().optional(), // detalhes que não cabem no título
   destino: z.enum(DESTINOS),
   tipo: z.string(),
   eh_tarefa: z.boolean(),
@@ -42,6 +43,7 @@ export function entenderPorRegras(texto: string): Entendimento {
   const h = texto.match(/(\d{1,2})h(\d{2})?/);
   const v = texto.match(/R\$\s?([\d.]+(?:,\d+)?)/i);
   return {
+    notas: null,
     titulo: texto.replace(/,?\s*(urgente|importante)/i, "").replace(/^\p{L}/u, (c) => c.toUpperCase()),
     destino: r ? r[1] : "Tarefas",
     tipo: r ? r[2] : "Tarefa",
@@ -63,9 +65,9 @@ export async function entender(texto: string): Promise<Entendimento & { via: "cl
       max_tokens: 400,
       system:
         `Você organiza anotações do César no app Estúdio Pessoal. Hoje é ${hojeISO()} (America/Sao_Paulo). ` +
-        `Classifique a frase e responda SÓ com JSON: {"titulo": frase limpa e curta, "destino": um de ${JSON.stringify(DESTINOS)}, ` +
+        `Classifique a frase e responda SÓ com JSON: {"titulo": frase limpa e curta, "notas": detalhes úteis que não cabem no título (contexto, nomes, passos) ou null, "destino": um de ${JSON.stringify(DESTINOS)}, ` +
         `"tipo": descrição curta do que é, "eh_tarefa": true se exige uma ação dele, "prazo": "yyyy-mm-dd" ou null, ` +
-        `"hora": "HH:MM" ou null, "valor": número em reais ou null, "prioridade": 1 se urgente/importante senão 0}. ` +
+        `"prazo" é a data para finalizar ("até sexta" = a próxima sexta). "hora": "HH:MM" ou null, "valor": número em reais ou null, "prioridade": 1 se urgente/importante senão 0}. ` +
         `Patrimônio = aportes, saldos, investimentos. Vagas = candidaturas, recrutadores, entrevistas. Tarefas = o resto.`,
       messages: [{ role: "user", content: texto }],
     });

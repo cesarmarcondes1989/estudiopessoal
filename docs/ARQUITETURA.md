@@ -27,7 +27,7 @@ Um schema (`public`) com **prefixo por módulo**, para não exigir configuraçã
 | `ment_` | Mentimeter (fase 3) |
 | `midia_` | Fila de geração e Biblioteca: vídeo, imagem, 3D (fase 3) |
 | `vaga_` | Vagas (fase 2) |
-| `ag_` | Agente supervisor (fase 4) |
+| `ag_` | Agente supervisor: `ag_conversas`, `ag_propostas`, `ag_briefings` |
 
 Rotas públicas futuras (sem login, com token próprio): `/m/[codigo]` para o público votar no Mentimeter.
 
@@ -35,7 +35,7 @@ Rotas públicas futuras (sem login, com token próprio): `/m/[codigo]` para o p�
 1. **Base** (pronto): login, menu, captura e tarefas, Patrimônio com importação da planilha.
 2. **Ferramentas e carreira:** PDF (pronto, isolado em `public/modulos/pdf`), Vagas (pronto, `app/(studio)/vagas` + `app/api/vagas` + `lib/vagas`). O módulo Currículo foi descartado: o CV sob medida do Vagas cobre o uso.
 3. **Criação:** Mentimeter (pronto: telas em `components/mentimeter` com adaptadores em `lib/mentimeter`, API em `app/api/mentimeter`, público em `/m`), Vídeos e 3D (prontos: `app/(studio)/video`, `app/(studio)/3d`, `app/api/video`, `app/api/3d`, `lib/estudio`, `workflows/make-video`), Imagens (pronto, novo: `app/(studio)/imagem`, `app/api/imagem`) e Biblioteca (pronta). Pendente: fila de geração única no Início e teto de gasto mensal.
-4. **Agente supervisor:** um supervisor com agentes por módulo (patrimônio, mercado, carreira, estúdio, agenda) que lê o banco e propõe ações para aprovação.
+4. **Agente supervisor** (pronto): `lib/agente/supervisor.ts` roda o loop do Claude no servidor, com o login do usuário (RLS). As ferramentas `ver_*` em `lib/agente/ferramentas.ts` são os especialistas de cada módulo (só leitura); as `propor_*` só gravam em `ag_propostas`, e a mudança acontece em `decidirProposta` (`app/actions.ts`) quando você aprova. Para ensinar um módulo novo ao agente, crie um `ver_<modulo>` ali. Próximos passos possíveis: briefing automático de manhã (cron) e propostas em outros módulos (vagas, patrimônio).
 
 ## Como um módulo trazido de outro repositório entra
 - **Ferramenta só de navegador** (ex.: PDF): copiada inteira para `public/modulos/<id>/`, com `studio.css` (cores do Studio) e `studio.js` (avisa a altura), exibida por `components/ModuloEmbutido`. Roda num quadro próprio: se quebrar, o resto segue.

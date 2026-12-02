@@ -49,3 +49,4 @@ export async function indicadores() {
     euro: moedas?.EURBRL?.bid ? Number(moedas.EURBRL.bid) : null,
   };
 }
+

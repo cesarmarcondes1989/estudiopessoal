@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GRUPOS, MODULOS } from "@/lib/modules";
 import { sair } from "@/app/login/actions";
 
-export default function Shell({ children, abertas }: { children: React.ReactNode; abertas: number }) {
+export default function Shell({ children, abertas, propostas = 0 }: { children: React.ReactNode; abertas: number; propostas?: number }) {
   const path = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -41,8 +41,8 @@ export default function Shell({ children, abertas }: { children: React.ReactNode
                 <span className="w-2 h-2 rounded-[2px] flex-none" style={{ background: m.cor }} />
                 {m.nome}
                 {m.id === "tarefas" && abertas > 0 && <em className="not-italic ml-auto text-[11px] bg-bg3 text-mut px-2 rounded-full">{abertas}</em>}
-                {!m.pronto && m.id !== "agente" && <em className="not-italic ml-auto text-[11px] text-mut">em breve</em>}
-                {m.id === "agente" && <em className="not-italic ml-auto text-[11px] bg-bg3 text-mut px-2 rounded-full">fase 4</em>}
+                {!m.pronto && <em className="not-italic ml-auto text-[11px] text-mut">em breve</em>}
+                {m.id === "agente" && propostas > 0 && <em className="not-italic ml-auto text-[11px] bg-yel text-bg font-bold px-2 rounded-full">{propostas}</em>}
               </Link>
             ))}
           </div>

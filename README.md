@@ -10,8 +10,8 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 
 - **Login** (Supabase Auth, e-mail e senha). Tudo exige login.
 - **Menu lateral + busca (Ctrl K)**, com todos os módulos.
-- **Tarefas e captura:** escreva qualquer frase ("aportei R$ 5.000 no Tesouro hoje", "ligar pro recrutador amanhã às 10h"). O Claude entende o destino, a data, a hora, o valor e a prioridade; você confirma ou troca o destino. Ações viram tarefas.
-- **Patrimônio:** total, líquido, fixo, meses de liberdade, gráfico com previsão até a meta, de quem é, contas, metas por ano, simulador de rescisão, SELIC/dólar/euro automáticos e milhas. **Fechar o mês** grava o saldo de cada conta. **Importar da planilha** traz o histórico da planilha antiga.
+- **Tarefas e captura:** cada tarefa tem detalhamento, data para finalizar (com hora), prioridade, módulo e checklist; clique numa tarefa para editar ou use "+ Nova tarefa". Na captura, escreva qualquer frase ("aportei R$ 5.000 no Tesouro hoje", "ligar pro recrutador amanhã às 10h"). O Claude entende o destino, a data, a hora, o valor, a prioridade e os detalhes; você confirma ou troca o destino. Ações viram tarefas.
+- **Patrimônio:** total, líquido, fixo, meses de liberdade (com o líquido rendendo a Selic menos 15% de IR), gráfico com previsão até a meta, de quem é, contas, metas por ano, simulador de rescisão, SELIC/dólar/euro automáticos e milhas. **Fechar o mês** grava o saldo de cada conta. **Importar da planilha** traz o histórico da planilha antiga.
 - **PDF** (fase 2): comprimir, separar, juntar e imagens → PDF, tudo no navegador. Código do `pdfcompressor`, isolado em `public/modulos/pdf`.
 - **Vagas** (fase 2): perfil com o CV, busca no Google Jobs com IA, quadro de candidaturas, CV sob medida, copiloto e aprendizados das reprovações. Código do `vagascesar`, com tabelas `vaga_*`.
 - **Mentimeter** (fase 3): criar enquetes (múltipla escolha, nuvem de palavras, escala 1–5), apresentar em tela cheia com QR code e o público votar pelo celular em `/m/CÓDIGO`, sem login. Ao vivo pelo Supabase Realtime. Código do `mentimeter`, com tabelas `ment_*`.
@@ -19,7 +19,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **Modelos 3D** (fase 3): foto ou texto → .glb com textura, no fal.ai (TRELLIS.2) ou na sua GPU (RunPod). Código do `estudio-ia`.
 - **Imagens** (fase 3): texto e referências → imagem (Nano Banana Pro ou FLUX), com galeria.
 - **Biblioteca**: tudo o que você gerou num lugar só.
-- Só falta o Agente supervisor (fase 4).
+- **Agente** (fase 4): conversa com o Claude (Opus 5.5) que consulta os especialistas de cada módulo (tarefas, patrimônio, vagas, criação, Mentimeter, anotações), gera o briefing do dia e transforma sugestões em propostas. Nada muda sem você clicar em Aplicar. Tabelas `ag_*`.
 
 ## Colocar no ar
 

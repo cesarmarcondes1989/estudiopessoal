@@ -4,6 +4,7 @@ import Evolucao from "@/components/patrimonio/Evolucao";
 import FecharMes from "@/components/patrimonio/FecharMes";
 import Rescisao from "@/components/patrimonio/Rescisao";
 import { carregarPatrimonio, indicadores } from "@/lib/patrimonio";
+import { mesesDeLiberdade, textoMeses } from "@/lib/liberdade";
 import { brl, brlCurto } from "@/lib/fmt";
 
 export default async function Patrimonio() {
@@ -27,7 +28,8 @@ export default async function Patrimonio() {
   const L = ult?.liquido ?? contas.filter((c) => c.ativa && c.tipo === "liquido").reduce((s, c) => s + (c.saldo ?? 0), 0);
   const F = ult?.fixo ?? contas.filter((c) => c.ativa && c.tipo === "fixo").reduce((s, c) => s + (c.saldo ?? 0), 0);
   const T = L + F, delta = ant ? T - (ant.liquido + ant.fixo) : null;
-  const lib = config.custo_mensal > 0 ? Math.floor(L / config.custo_mensal) : null;
+  const liber = mesesDeLiberdade(L, config.custo_mensal, ind.selic);
+  const anos = (m: number) => (m >= 24 ? ` (${(m / 12).toFixed(1).replace(".", ",")} anos)` : "");
   const n = historico.length, base = Math.max(0, n - 13);
   const ritmo = n >= 2 ? (historico[n - 1].liquido + historico[n - 1].fixo - historico[base].liquido - historico[base].fixo) / Math.max(1, n - 1 - base) : 0;
   const falta = config.meta_valor - T;
@@ -40,7 +42,8 @@ export default async function Patrimonio() {
   const titulo = falta > 0 ? `Você está a ${brlCurto(falta)} da meta de ${config.meta_ano}` : `Meta de ${config.meta_ano} batida`;
   const sub = [
     mesesAteMeta && `No ritmo dos últimos 12 meses (${brlCurto(ritmo)} por mês), a meta chega em ${mesesAteMeta} meses.`,
-    lib != null && `Seu dinheiro líquido paga ${lib} meses do custo de vida.`,
+    liber.meses === null ? `Rendendo a Selic, seu dinheiro líquido paga o custo de vida para sempre.`
+      : liber.meses !== undefined && `Rendendo a Selic, seu dinheiro líquido paga ${liber.meses} meses do custo de vida${anos(liber.meses)}.`,
   ].filter(Boolean).join(" ");
 
   return (
@@ -57,7 +60,8 @@ export default async function Patrimonio() {
           {delta != null && <p className={`text-[13px] ${delta >= 0 ? "up" : "dn"}`}>{delta >= 0 ? "+" : ""}{brlCurto(delta)} no mês</p>}</div>
         <div className="card"><p className="note text-[13px]">Líquido</p><div className="num text-[28px]">{brlCurto(L)}</div><p className="note text-[13px]">{T ? Math.round((L / T) * 100) : 0}% do total</p></div>
         <div className="card"><p className="note text-[13px]">Fixo</p><div className="num text-[28px]">{brlCurto(F)}</div><p className="note text-[13px]">imóveis e FGTS</p></div>
-        <div className="card" style={{ borderColor: "var(--color-yel)" }}><p className="note text-[13px]">Meses de liberdade</p><div className="num text-[28px] text-yel">{lib ?? "—"}</div><p className="note text-[13px]">a {brl(config.custo_mensal)} por mês</p></div>
+        <div className="card" style={{ borderColor: "var(--color-yel)" }}><p className="note text-[13px]">Meses de liberdade</p><div className="num text-[28px] text-yel">{textoMeses(liber.meses)}</div>
+          <p className="note text-[13px]">a {brl(config.custo_mensal)} por mês, rendendo a Selic{ind.selic != null ? ` (${ind.selic.toFixed(2).replace(".", ",")}% − IR)` : ""}{liber.parado != null && liber.meses !== liber.parado ? ` · parado: ${liber.parado}` : ""}</p></div>
       </div>
 
       <div className="grid gap-3.5 lg:grid-cols-[1.6fr_1fr]">
@@ -102,7 +106,7 @@ export default async function Patrimonio() {
               );
             }) : <p className="note">Cadastre em Configurar.</p>}
           </div>
-          <div className="card"><div className="card-t">E se eu sair da empresa?</div><Rescisao cenarios={cenarios} custo={config.custo_mensal} /></div>
+          <div className="card"><div className="card-t">E se eu sair da empresa?</div><Rescisao cenarios={cenarios} custo={config.custo_mensal} liquido={L} selic={ind.selic} /></div>
         </div>
       </div>
     </>

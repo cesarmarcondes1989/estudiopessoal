@@ -6,6 +6,8 @@ import Recentes from "@/components/Recentes";
 import { supabaseServer } from "@/lib/supabase/server";
 import { brlCurto } from "@/lib/fmt";
 import { MODULOS } from "@/lib/modules";
+import { CAMPOS_TAREFA, hojeSP, normalizar } from "@/lib/tarefas";
+import Propostas from "@/components/agente/Propostas";
 
 function saudacao() {
   const h = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }));
@@ -14,15 +16,17 @@ function saudacao() {
 
 export default async function Inicio() {
   const supabase = await supabaseServer();
-  const [{ data: tarefas }, { data: caps }, { data: hist }] = await Promise.all([
-    supabase.from("tarefas").select("id,titulo,modulo,prioridade,prazo,hora,concluida").eq("concluida", false)
+  const [{ data: tarefas }, { data: caps }, { data: hist }, { data: brief }, { data: props }] = await Promise.all([
+    supabase.from("tarefas").select(CAMPOS_TAREFA).eq("concluida", false)
       .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false }).limit(30),
     supabase.from("capturas").select("id,texto,destino,criado_em").order("criado_em", { ascending: false }).limit(5),
     supabase.from("pat_historico").select("mes,liquido,fixo").order("mes", { ascending: false }).limit(2),
+    supabase.from("ag_briefings").select("texto").eq("dia", hojeSP()).maybeSingle(),
+    supabase.from("ag_propostas").select("id,resumo,motivo,origem,criado_em").eq("status", "pendente").order("criado_em", { ascending: false }).limit(10),
   ]);
   const tot = hist?.[0] ? Number(hist[0].liquido) + Number(hist[0].fixo) : null;
   const ant = hist?.[1] ? Number(hist[1].liquido) + Number(hist[1].fixo) : null;
-  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const hoje = hojeSP();
   const paraHoje = (tarefas ?? []).filter((t) => t.prazo && t.prazo <= hoje).length;
   const prontos = MODULOS.filter((m) => m.pronto).length;
 
@@ -37,11 +41,16 @@ export default async function Inicio() {
       </div>
       <Captura />
       <div className="grid gap-3.5 mt-3.5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="card"><div className="card-t">Tarefas <small><Link href="/tarefas" className="hover:text-ink">ver todas</Link></small></div><ListaTarefas tarefas={tarefas ?? []} /></div>
+        <div className="card"><div className="card-t">Tarefas <small><Link href="/tarefas" className="hover:text-ink">ver todas</Link></small></div><ListaTarefas tarefas={(tarefas ?? []).map(normalizar)} /></div>
         <div className="grid gap-3.5 content-start">
           <Recentes itens={caps ?? []} />
-          <div className="card" style={{ border: "1px dashed var(--color-yel)" }}><div className="card-t">Agente supervisor <small>fase 4</small></div>
-            <p>Vai cruzar patrimônio, vagas, mercado e o que você cria, e trazer sugestões aqui para você aprovar.</p></div>
+          <div className="card" style={{ borderColor: "var(--color-yel)" }}>
+            <div className="card-t">Agente <small><Link href="/agente" className="hover:text-ink">abrir</Link></small></div>
+            {brief?.texto
+              ? <p className="whitespace-pre-wrap leading-relaxed line-clamp-[10]">{brief.texto}</p>
+              : <p className="note">Sem briefing hoje. <Link href="/agente" className="text-teal font-semibold">Gerar no Agente</Link></p>}
+            {(props?.length ?? 0) > 0 && <><p className="note mt-3 mb-1">Propostas esperando você</p><Propostas itens={props ?? []} compacto /></>}
+          </div>
         </div>
       </div>
     </>
