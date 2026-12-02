@@ -82,7 +82,7 @@ export default async function Configurar() {
           ))}
           <form action={salvarCenario} className="grid gap-x-3 items-end sm:grid-cols-2">
             <Campo nome="nome" rotulo="Nome" placeholder="ex: Demissão sem justa causa" required />
-            <Campo nome="liquido" rotulo="Rescisão líquida (R$)" inputMode="decimal" />
+            <Campo nome="liquido" rotulo="Patrimônio líquido no cenário (R$)" inputMode="decimal" />
             <Campo nome="verbas" rotulo="Verbas (R$)" inputMode="decimal" />
             <Campo nome="seguro" rotulo="Seguro-desemprego (R$)" inputMode="decimal" />
             <button className="btn mt-3 sm:col-span-2">Adicionar cenário</button>
