@@ -14,6 +14,7 @@ export type ArquivoTela = {
 };
 
 const ABAS: [string, string][] = [["tudo", "Pastas"], ["fotos", "Fotos e vídeos"], ["documentos", "Documentos"], ["vencimentos", "Vencimentos"], ["favoritos", "Favoritos"], ["lixeira", "Lixeira"]];
+const TIPO_ARRASTE = "application/x-estudio-arquivos";
 const ICONE: Record<string, string> = { foto: "🖼", video: "🎬", documento: "📄", outro: "📦" };
 const dataBR = (iso: string) => new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
@@ -29,11 +30,19 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
   const [arrastando, setArrastando] = useState(false);
   const [pend, start] = useTransition();
   const inArq = useRef<HTMLInputElement>(null), inPasta = useRef<HTMLInputElement>(null);
+  const [alvo, setAlvo] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined), segurou = useRef(false);
   const [favs, mudarFav] = useOptimistic(
     Object.fromEntries(arquivos.map((a) => [a.id, a.favorito])) as Record<string, boolean>,
     (s: Record<string, boolean>, m: { id: string; v: boolean }) => ({ ...s, [m.id]: m.v }),
   );
-  const favoritar = (id: string) => start(async () => { const v = !favs[id]; mudarFav({ id, v }); await editarArquivo(id, { favorito: v }); router.refresh(); });
+  // qualquer pasta (ou o "Drive" da trilha) pode receber fotos arrastadas
+  const soltarEm = (destino: string | null, chave: string) => ({
+    onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes(TIPO_ARRASTE)) { e.preventDefault(); e.stopPropagation(); setAlvo(chave); } },
+    onDragLeave: () => setAlvo(null),
+    onDrop: (e: React.DragEvent) => { const ids = e.dataTransfer.getData(TIPO_ARRASTE); if (!ids) return; e.preventDefault(); e.stopPropagation(); setAlvo(null); emLote(() => moverArquivos(ids.split(","), destino)); },
+  });
+  const favoritar = (id: string) => start(async () => { const v = !favs[id]; mudarFav({ id, v }); try { await editarArquivo(id, { favorito: v }); } catch { alert("Não consegui favoritar agora."); } router.refresh(); });
 
   const filhas = useMemo(() => (ver === "tudo" && !q ? pastas.filter((p) => p.pai_id === pastaAtual) : []), [pastas, pastaAtual, ver, q]);
   const trilha = useMemo(() => {
@@ -63,13 +72,17 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
     router.push(`/drive${u.size ? "?" + u : ""}`);
   };
   const alternarSel = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const emLote = (f: () => Promise<void>) => start(async () => { await f(); setSel(new Set()); setSelecionando(false); router.refresh(); });
+  const emLote = (f: () => Promise<void>) => start(async () => {
+    try { await f(); setSel(new Set()); setSelecionando(false); }
+    catch { alert("Não deu certo agora. Tente de novo."); }
+    router.refresh();
+  });
 
   return (
     <div
-      onDragOver={(e) => { if (podeSubir && ver === "tudo") { e.preventDefault(); setArrastando(true); } }}
+      onDragOver={(e) => { if (podeSubir && ver === "tudo" && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setArrastando(true); } }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setArrastando(false); }}
-      onDrop={(e) => { e.preventDefault(); setArrastando(false); if (ver === "tudo") subir([...e.dataTransfer.files]); }}
+      onDrop={(e) => { e.preventDefault(); setArrastando(false); if (ver === "tudo" && e.dataTransfer.files.length) subir([...e.dataTransfer.files]); }}
       className={arrastando ? "outline-2 outline-dashed outline-teal rounded-[14px]" : ""}
     >
       <form className="flex gap-2 mb-3" onSubmit={(e) => { e.preventDefault(); irPara({ q: busca.trim() || null }); }}>
@@ -91,9 +104,9 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
       ) : ver === "tudo" && (
         <div className="flex items-center gap-2 flex-wrap mb-3">
           <nav className="flex items-center gap-1 flex-wrap text-[15px]" aria-label="Pastas">
-            <button className={`hover:text-teal ${atual ? "" : "font-bold"}`} onClick={() => irPara({})}>Drive</button>
+            <button className={`hover:text-teal rounded px-1 ${atual ? "" : "font-bold"} ${alvo === "raiz" ? "ring-2 ring-teal" : ""}`} onClick={() => irPara({})} {...soltarEm(null, "raiz")}>Drive</button>
             {trilha.map((p, i) => <span key={p.id} className="flex items-center gap-1"><span className="text-mut">/</span>
-              <button className={`hover:text-teal ${i === trilha.length - 1 ? "font-bold" : ""}`} onClick={() => irPara({ p: p.id })}>{p.nome}</button></span>)}
+              <button className={`hover:text-teal rounded px-1 ${i === trilha.length - 1 ? "font-bold" : ""} ${alvo === "t" + p.id ? "ring-2 ring-teal" : ""}`} onClick={() => irPara({ p: p.id })} {...soltarEm(p.id, "t" + p.id)}>{p.nome}</button></span>)}
           </nav>
           {atual && (
             <details className="relative">
@@ -131,25 +144,41 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
       )}
 
       {(arquivos.length > 0) && (
-        <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <button className="note hover:text-ink" onClick={() => { setSelecionando(!selecionando); setSel(new Set()); }}>{selecionando ? "cancelar seleção" : "selecionar"}</button>
-          {selecionando && sel.size > 0 && (
+        <div className={`flex items-center gap-2 mb-3 flex-wrap ${selecionando ? "sticky top-2 z-30 card !py-2.5 !px-3 shadow-lg" : ""}`}>
+          {!selecionando ? (
             <>
-              <span className="note">{sel.size} selecionado{sel.size > 1 ? "s" : ""}</span>
-              {ver === "lixeira" ? (
+              <button className="btn-g !min-h-[36px] !py-1 text-sm" onClick={() => { setSelecionando(true); setSel(new Set()); }}>Selecionar</button>
+              <span className="note hidden sm:inline">ou arraste fotos para cima de uma pasta</span>
+            </>
+          ) : (
+            <>
+              <button className="btn-g !min-h-[36px] !py-1 text-sm" onClick={() => { setSelecionando(false); setSel(new Set()); }}>Cancelar</button>
+              <button className="note hover:text-ink" onClick={() => setSel(sel.size === arquivos.length ? new Set() : new Set(arquivos.map((a) => a.id)))}>
+                {sel.size === arquivos.length ? "desmarcar todos" : "selecionar todos"}
+              </button>
+              <b className="text-sm">{sel.size} selecionado{sel.size === 1 ? "" : "s"}</b>
+              {sel.size > 0 && (ver === "lixeira" ? (
                 <>
-                  <button className="btn-g !min-h-[34px] !py-1 text-sm" disabled={pend} onClick={() => emLote(() => lixeira([...sel], false))}>Restaurar</button>
-                  <button className="btn-g !min-h-[34px] !py-1 text-sm dn" disabled={pend} onClick={() => { if (confirm(`Apagar ${sel.size} arquivo(s) para sempre?`)) emLote(() => apagarDeVez([...sel])); }}>Apagar de vez</button>
+                  <button className="btn-g !min-h-[36px] !py-1 text-sm" disabled={pend} onClick={() => emLote(() => lixeira([...sel], false))}>Restaurar</button>
+                  <button className="btn-g !min-h-[36px] !py-1 text-sm dn" disabled={pend} onClick={() => { if (confirm(`Apagar ${sel.size} arquivo(s) para sempre?`)) emLote(() => apagarDeVez([...sel])); }}>Apagar de vez</button>
                 </>
               ) : (
                 <>
-                  <select className="in !w-auto !min-h-[34px] !py-1 text-sm" defaultValue="" onChange={(e) => { const v = e.target.value; if (v) emLote(() => moverArquivos([...sel], v === "raiz" ? null : v)); }} aria-label="Mover para">
-                    <option value="" disabled>Mover para…</option><option value="raiz">Drive (início)</option>
+                  <select className="in !w-auto !min-h-[36px] !py-1 text-sm" value="" onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "nova") { const n = prompt("Nome da nova pasta"); if (n?.trim()) emLote(async () => { const id = await criarPasta(n, pastaAtual); await moverArquivos([...sel], id); }); }
+                    else if (v) emLote(() => moverArquivos([...sel], v === "raiz" ? null : v));
+                  }} aria-label="Mover para">
+                    <option value="" disabled>Mover para…</option>
+                    <option value="nova">+ Nova pasta…</option>
+                    <option value="raiz">Drive (início)</option>
                     {pastas.map((p) => <option key={p.id} value={p.id}>{caminhoDe(p.id)}</option>)}
                   </select>
-                  <button className="btn-g !min-h-[34px] !py-1 text-sm" disabled={pend} onClick={() => emLote(() => lixeira([...sel], true))}>Lixeira</button>
+                  <button className="btn-g !min-h-[36px] !py-1 text-sm" disabled={pend} onClick={() => emLote(async () => { await Promise.all([...sel].map((id) => editarArquivo(id, { favorito: true }))); })}>★ Favoritar</button>
+                  <button className="btn-g !min-h-[36px] !py-1 text-sm" disabled={pend} onClick={() => emLote(() => lixeira([...sel], true))}>Lixeira</button>
                 </>
-              )}
+              ))}
+              {pend && <span className="note">salvando…</span>}
             </>
           )}
         </div>
@@ -158,7 +187,8 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
       {filhas.length > 0 && (
         <div className="grid gap-2.5 mb-4 [grid-template-columns:repeat(auto-fill,minmax(160px,1fr))]">
           {filhas.map((p) => (
-            <button key={p.id} className="card !p-3 text-left hover:border-teal flex items-center gap-2.5" onClick={() => irPara({ p: p.id })}>
+            <button key={p.id} className={`card !p-3 text-left hover:border-teal flex items-center gap-2.5 ${alvo === p.id ? "!border-teal ring-2 ring-teal" : ""}`} onClick={() => irPara({ p: p.id })}
+              {...soltarEm(p.id, p.id)}>
               <span className="text-xl" aria-hidden>📁</span><span className="truncate font-semibold">{p.nome}</span>
             </button>
           ))}
@@ -182,7 +212,12 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
               const marcado = sel.has(a.id);
               return (
                 <div key={a.id} className={`group relative rounded-[12px] overflow-hidden border bg-bg2 ${marcado ? "border-teal ring-2 ring-teal" : "border-line hover:border-teal"}`}>
-                  <button className="block w-full text-left" onClick={() => (selecionando ? alternarSel(a.id) : setAberto(i))}>
+                  <button className="block w-full text-left select-none" onClick={() => { if (segurou.current) { segurou.current = false; return; } if (selecionando) alternarSel(a.id); else setAberto(i); }}
+                    draggable={ver !== "lixeira"}
+                    onDragStart={(e) => { const ids = sel.has(a.id) ? [...sel] : [a.id]; e.dataTransfer.setData(TIPO_ARRASTE, ids.join(",")); e.dataTransfer.effectAllowed = "move"; }}
+                    onPointerDown={(e) => { if (e.pointerType !== "touch" || selecionando) return; clearTimeout(timer.current); timer.current = setTimeout(() => { segurou.current = true; setSelecionando(true); setSel(new Set([a.id])); navigator.vibrate?.(15); }, 450); }}
+                    onPointerUp={() => clearTimeout(timer.current)} onPointerMove={() => clearTimeout(timer.current)} onPointerCancel={() => clearTimeout(timer.current)}
+                    onContextMenu={(e) => { if (selecionando || segurou.current) e.preventDefault(); }}>
                     <div className="aspect-square bg-bg3 flex items-center justify-center overflow-hidden">
                       {a.mini
                         // eslint-disable-next-line @next/next/no-img-element
