@@ -21,6 +21,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 - **Biblioteca**: tudo o que você gerou num lugar só.
 - **Drive**: pastas, upload de arquivos e de pastas inteiras direto para o Cloudflare R2 (privado), visualizador, lixeira e favoritos. O Claude (Haiku 5.5) descreve cada foto e lê cada PDF (tipo, resumo, vencimento); a busca entende frases como "praia no fim de 2024". Dá para desligar a IA por pasta. O agente vê os documentos que vão vencer. Configuração em [docs/DRIVE.md](docs/DRIVE.md). Tabelas `drive_*`.
 - **Saúde**: refeições por foto ou texto (o Claude separa os alimentos e marca categorias que importam na asma: laticínio, glúten, sulfitos, fritura…), crises e sintomas com intensidade, remédios, clima e qualidade do ar diários (Open-Meteo) e sono. O cruzamento mostra os "suspeitos": alimentos e condições do ar que aparecem antes das crises mais do que o normal. Tabelas `saude_*`.
+- **Atividades**: conexão com o Strava (OAuth, só leitura), histórico completo e pedais novos (ao abrir a tela e na rotina diária). Zonas de FC pela FC máxima do perfil (padrão 177, do teste ergométrico), tempo em cada zona pela série de FC, carga (TRIMP), condicionamento/fadiga/equilíbrio, horas por semana, recordes e plano da semana polarizado que vira tarefas. Pelas regras do Strava, esses dados não passam por IA. Precisa de `STRAVA_CLIENT_ID` e `STRAVA_CLIENT_SECRET`. Tabelas `atv_*`.
 - **Agente** (fase 4): conversa com o Claude (Opus 5.5) que consulta os especialistas de cada módulo (tarefas, patrimônio, vagas, criação, Mentimeter, anotações), gera o briefing do dia e transforma sugestões em propostas. Nada muda sem você clicar em Aplicar. Todo dia às 7h17 (Vercel Cron, `vercel.json`) a rotina gera o briefing e propõe uma solução para cada tarefa parada há mais de 2 dias (novo prazo, checklist em passos pequenos, concluir ou criar a etapa que falta); a mesma tarefa só volta a receber proposta depois de 7 dias. Precisa de `CRON_SECRET` na Vercel. Tabelas `ag_*`.
 
 ## Colocar no ar
@@ -47,6 +48,7 @@ O protótipo navegável que guiou o desenho está em [`docs/prototipo.html`](doc
 | `RUNPOD_API_KEY`, `RUNPOD_3D_ENDPOINT_ID` | Opcional: 3D na sua GPU |
 | `SERPAPI_KEY` | serpapi.com (plano grátis ~100 buscas/mês). Sem ela, a busca de vagas roda em modo demo |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Cloudflare R2, para o Drive (ver docs/DRIVE.md) |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | strava.com/settings/api (callback domain: o domínio do site) |
 | `CRON_SECRET` | Invente uma senha longa (32+ caracteres). A Vercel usa para chamar a rotina diária do agente |
 
 3. **Deploy**.

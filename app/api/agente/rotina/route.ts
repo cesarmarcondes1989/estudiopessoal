@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/estudio/supabase";
 import { comoUsuario } from "@/lib/agente/escopo";
 import { executarDiario } from "@/lib/agente/diario";
+import { sincronizar } from "@/lib/atividades/strava";
 
 export const maxDuration = 300;
 
@@ -18,6 +19,12 @@ export async function GET(req: Request) {
   const { data, error } = await admin.from("tarefas").select("user_id").eq("concluida", false).limit(1000);
   if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
   const usuarios = [...new Set((data ?? []).map((t) => t.user_id as string))];
+
+  // Strava: traz os pedais do dia antes do briefing (não depende de ter tarefas)
+  const { data: strava } = await admin.from("atv_strava_tokens").select("user_id");
+  for (const s of strava ?? []) {
+    try { await sincronizar(comoUsuario(admin, s.user_id), s.user_id, 40); } catch (e) { console.error("rotina strava:", s.user_id, e); }
+  }
 
   const resultado: { usuario: string; ok: boolean; paradas?: number; erro?: string }[] = [];
   for (const uid of usuarios) {
