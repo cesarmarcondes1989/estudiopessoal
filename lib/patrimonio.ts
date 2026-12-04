@@ -50,14 +50,32 @@ export async function indicadores() {
   const get = async (url: string) => {
     try { const r = await fetch(url, { next: { revalidate: 3600 } }); return r.ok ? await r.json() : null; } catch { return null; }
   };
-  const [selic, moedas] = await Promise.all([
+  const [selic, moedas, ibov] = await Promise.all([
     get("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json"),
     get("https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL"),
+    ibovespa(),
   ]);
   return {
+    dolarVar: moedas?.USDBRL?.pctChange != null ? Number(moedas.USDBRL.pctChange) : null,
+    ibov,
     selic: selic?.[0]?.valor ? Number(String(selic[0].valor).replace(",", ".")) : null,
     dolar: moedas?.USDBRL?.bid ? Number(moedas.USDBRL.bid) : null,
     euro: moedas?.EURBRL?.bid ? Number(moedas.EURBRL.bid) : null,
   };
 }
 
+
+// Ibovespa (pontos e variação do dia). Yahoo Finance; brapi como reserva. Atualiza a cada 15 min.
+async function ibovespa(): Promise<{ pontos: number; variacao: number | null } | null> {
+  try {
+    const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=5d&interval=1d", { headers: { "User-Agent": "Mozilla/5.0" }, next: { revalidate: 900 } });
+    const m = r.ok ? (await r.json())?.chart?.result?.[0]?.meta : null;
+    if (m?.regularMarketPrice) return { pontos: m.regularMarketPrice, variacao: m.chartPreviousClose ? ((m.regularMarketPrice / m.chartPreviousClose) - 1) * 100 : null };
+  } catch { /* reserva */ }
+  try {
+    const r = await fetch("https://brapi.dev/api/quote/%5EBVSP", { next: { revalidate: 900 } });
+    const q = r.ok ? (await r.json())?.results?.[0] : null;
+    if (q?.regularMarketPrice) return { pontos: q.regularMarketPrice, variacao: q.regularMarketChangePercent ?? null };
+  } catch { /* sem dado */ }
+  return null;
+}

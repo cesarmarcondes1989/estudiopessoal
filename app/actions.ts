@@ -100,3 +100,21 @@ export async function decidirProposta(id: number, aplicar: boolean) {
   if (e3) throw new Error(e3.message);
   revalidatePath("/", "layout");
 }
+
+/** "Seu dia" da tela inicial: refaz a recomendação só se os dados mudaram (ou se pedir para forçar). */
+export async function atualizarSeuDia(forcar = false) {
+  const { coletarPainel } = await import("@/lib/inicio/painel");
+  const { gerarRecomendacao, recomendacaoGuardada } = await import("@/lib/inicio/recomendacao");
+  const supabase = await supabaseServer();
+  const { retrato } = await coletarPainel(supabase);
+  const g = await recomendacaoGuardada(supabase, retrato);
+  if (!g.tabela) return { ok: false as const, erro: "Rode a migração 0018_inicio.sql no Supabase." };
+  if (g.atual && g.conteudo && !forcar) return { ok: true as const, conteudo: g.conteudo, criado_em: g.criado_em };
+  if (!process.env.ANTHROPIC_API_KEY) return { ok: false as const, erro: "Falta a ANTHROPIC_API_KEY na Vercel." };
+  try {
+    const conteudo = await gerarRecomendacao(supabase, retrato);
+    return { ok: true as const, conteudo, criado_em: new Date().toISOString() };
+  } catch (e) {
+    return { ok: false as const, erro: `Não consegui montar a recomendação agora (${(e as Error).message.slice(0, 120)}).` };
+  }
+}
