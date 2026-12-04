@@ -8,7 +8,7 @@ export type Progresso = { total: number; feitos: number; bytesTotal: number; byt
 const IGNORAR = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._.*)$/i;
 const SIMULTANEOS = 3;
 
-async function miniatura(f: File): Promise<{ blob: Blob; largura: number; altura: number } | null> {
+export async function miniatura(f: File): Promise<{ blob: Blob; largura: number; altura: number } | null> {
   if (!f.type.startsWith("image/") || f.size > 60 * 1024 * 1024) return null;
   try {
     const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
@@ -39,7 +39,7 @@ async function exif(f: File) {
   } catch { return {}; }
 }
 
-function put(url: string, corpo: Blob, tipo: string, aoAvancar: (n: number) => void) {
+export function put(url: string, corpo: Blob, tipo: string, aoAvancar: (n: number) => void) {
   return new Promise<void>((ok, falha) => {
     const x = new XMLHttpRequest();
     x.open("PUT", url);

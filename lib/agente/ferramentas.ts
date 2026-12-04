@@ -188,6 +188,36 @@ const verDrive: Ferramenta = {
   },
 };
 
+const verSaude: Ferramenta = {
+  def: {
+    name: "ver_saude",
+    description: "Saúde do César (ele tem asma): refeições, crises/sintomas e remédios dos últimos 14 dias, clima e qualidade do ar, sono, e os 'suspeitos' (alimentos e condições do ar que mais aparecem antes das crises). Não dê diagnóstico; sugira levar os achados ao médico.",
+    input_schema: semEntrada,
+  },
+  async rodar(_i, { supabase }) {
+    const d14 = new Date(Date.now() - 14 * 864e5).toISOString(), d120 = new Date(Date.now() - 120 * 864e5).toISOString();
+    const [ref, sint, rem, amb, sono] = await Promise.all([
+      supabase.from("saude_refeicoes").select("quando,descricao,categorias").gte("quando", d120).order("quando", { ascending: false }).limit(1000),
+      supabase.from("saude_sintomas").select("quando,tipo,intensidade,usou_remedio,notas").gte("quando", d120).order("quando", { ascending: false }).limit(500),
+      supabase.from("saude_remedios").select("quando,nome,dose").gte("quando", d14).order("quando", { ascending: false }).limit(100),
+      supabase.from("saude_ambiente").select("dia,temp_min,temp_max,umidade,pm25").gte("dia", d120.slice(0, 10)).order("dia", { ascending: false }),
+      supabase.from("saude_sono").select("dia,horas,spo2_media,resp_media").gte("dia", d14.slice(0, 10)).order("dia", { ascending: false }),
+    ]);
+    const num = (a: Record<string, unknown>) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === "string" && k !== "dia" && !isNaN(Number(v)) ? Number(v) : v]));
+    const { cruzar } = await import("@/lib/saude/cruzamento");
+    const s = cruzar((ref.data ?? []) as never, (sint.data ?? []) as never, (amb.data ?? []).map(num) as never);
+    return {
+      refeicoes_14d: (ref.data ?? []).filter((r) => r.quando >= d14).map((r) => ({ quando: r.quando, o_que: r.descricao, categorias: r.categorias })),
+      sintomas_14d: (sint.data ?? []).filter((r) => r.quando >= d14),
+      remedios_14d: rem.data ?? [],
+      ambiente_7d: (amb.data ?? []).slice(0, 7),
+      sono_14d: sono.data ?? [],
+      suspeitos: [...s.alimentos, ...s.ambiente].map((x) => ({ o_que: x.nome, crise_em: `${x.comSintoma}/${x.vezes}`, vezes_mais_que_o_normal: Math.round(x.vezesMais * 10) / 10, confianca: x.confianca })),
+      base: { refeicoes: s.refeicoes, crises: s.crises, dias_com_ar: s.dias },
+    };
+  },
+};
+
 // ── Propostas (nada muda até o César aprovar) ──
 
 const camposTarefa = {
@@ -258,4 +288,4 @@ const proporConcluir: Ferramenta = {
   },
 };
 
-export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, proporCriar, proporAtualizar, proporConcluir];
+export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, verSaude, proporCriar, proporAtualizar, proporConcluir];

@@ -14,6 +14,7 @@ export const MODULOS: Modulo[] = [
   { id: "inicio", nome: "Início", grupo: "Visão", cor: "#4fc1c6", href: "/", pronto: true, resumo: "Tudo o que está rodando, num lugar só." },
   { id: "agente", nome: "Agente", grupo: "Visão", cor: "#f7e463", href: "/agente", pronto: true, resumo: "Supervisor que lê todos os módulos, faz o briefing do dia e propõe ações." },
   { id: "tarefas", nome: "Tarefas", grupo: "Visão", cor: "#5fd39a", href: "/tarefas", pronto: true, resumo: "Escreva do jeito que vier; o Studio guarda no lugar certo." },
+  { id: "saude", nome: "Saúde", grupo: "Visão", cor: "#e8452c", href: "/saude", pronto: true, resumo: "Refeições, crises de asma, remédios e ar: os gatilhos cruzados." },
   { id: "patrimonio", nome: "Patrimônio", grupo: "Visão", cor: "#f7e463", href: "/patrimonio", pronto: true, resumo: "Evolução, previsão até a meta e fechamento do mês." },
   { id: "mentimeter", nome: "Mentimeter", grupo: "Criar", cor: "#3b4fd8", href: "/mentimeter", pronto: true, origem: "mentimeter", resumo: "Apresentações com votação ao vivo pelo celular." },
   { id: "video", nome: "Vídeos", grupo: "Criar", cor: "#e8452c", href: "/video", pronto: true, origem: "estudio-ia", resumo: "Tema → roteiro → cenas com juiz → trilha → MP4." },
