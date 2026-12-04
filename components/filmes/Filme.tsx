@@ -64,6 +64,53 @@ function Cartao({ cena, cor }: { cena: Extract<Cena, { tipo: "titulo" | "numero"
   );
 }
 
+function Pedal({ cena, cor, duracao }: { cena: Extract<Cena, { tipo: "pedal" }>; cor: string; duracao: number }) {
+  const f = useCurrentFrame(), { fps, width, height } = useVideoConfig(), base = width / 1080;
+  const entra = interpolate(f, [0, TRANSICAO_F], [0, 1], { extrapolateRight: "clamp" });
+  const t = interpolate(f, [TRANSICAO_F, duracao - TRANSICAO_F - 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
+  const s = spring({ frame: f - 6, fps, config: { damping: 200 } });
+  const vertical = height > width;
+  const lado = vertical ? width * 0.84 : height * 0.72;
+  const P = cena.pontos.map(([x, y]) => [(0.06 + x * 0.88) * lado, (0.06 + y * 0.88) * lado] as const);
+  const segs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1]));
+  const total = segs.reduce((a, b) => a + b, 0) || 1;
+  // ponto da frente da linha
+  let alvo = total * t, k = 0;
+  while (k < segs.length && alvo > segs[k]) { alvo -= segs[k]; k++; }
+  const a = P[Math.min(k, P.length - 1)], b = P[Math.min(k + 1, P.length - 1)], fr = segs[k] ? alvo / segs[k] : 0;
+  const ponta = a && b ? [a[0] + (b[0] - a[0]) * fr, a[1] + (b[1] - a[1]) * fr] : null;
+  const d = P.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const num = (v: number, casas = 0) => (v * t).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const dados = [
+    { v: num(cena.km, 1), r: "km" }, { v: num(cena.elevacao), r: "m de subida" }, { v: cena.tempo, r: "pedalando" },
+    ...(cena.fc ? [{ v: String(Math.round(cena.fc * t)), r: "bpm médio" }] : []),
+  ];
+  return (
+    <AbsoluteFill style={{ background: FUNDO, opacity: entra, flexDirection: vertical ? "column" : "row", alignItems: "center", justifyContent: "center", gap: 50 * base, padding: 70 * base }}>
+      {P.length > 1 && (
+        <svg width={lado} height={lado} viewBox={`-20 -20 ${lado + 40} ${lado + 40}`} style={{ flexShrink: 0 }}>
+          <path d={d} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth={8 * base} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={d} fill="none" stroke={cor} strokeWidth={9 * base} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={total} strokeDashoffset={total * (1 - t)} style={{ filter: `drop-shadow(0 0 ${12 * base}px ${cor})` }} />
+          <circle cx={P[0][0]} cy={P[0][1]} r={11 * base} fill="#fff" />
+          {ponta && t > 0 && <circle cx={ponta[0]} cy={ponta[1]} r={16 * base} fill={cor} stroke="#fff" strokeWidth={5 * base} />}
+        </svg>
+      )}
+      <div style={{ opacity: s, transform: `translateY(${(1 - s) * 40}px)`, textAlign: vertical ? "center" : "left", maxWidth: vertical ? "100%" : width * 0.4 }}>
+        <div style={{ fontFamily: FONTE, fontWeight: 600, color: cor, fontSize: 34 * base, letterSpacing: ".08em", textTransform: "uppercase" }}>🚴 {cena.data}</div>
+        <div style={{ fontFamily: FONTE, fontWeight: 900, color: "#fff", fontSize: 64 * base, lineHeight: 1.08, margin: `${14 * base}px 0 ${30 * base}px` }}>{cena.legenda || cena.nome}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: `${24 * base}px ${50 * base}px` }}>
+          {dados.map((x) => (
+            <div key={x.r}>
+              <div style={{ fontFamily: FONTE, fontWeight: 900, color: "#fff", fontSize: 76 * base, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{x.v}</div>
+              <div style={{ fontFamily: FONTE, fontWeight: 500, color: "rgba(255,255,255,.7)", fontSize: 32 * base }}>{x.r}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+}
+
 function Fecho({ texto, cor }: { texto?: string | null; cor: string }) {
   const f = useCurrentFrame(), { width } = useVideoConfig(), base = width / 1080;
   const o = interpolate(f, [0, TRANSICAO_F, FECHO_S * FPS - 10, FECHO_S * FPS], [0, 1, 1, 0], { extrapolateRight: "clamp" });
@@ -86,7 +133,8 @@ export default function Filme({ roteiro, urls }: PropsFilme) {
   const inicio = ABERTURA_S * FPS - TRANSICAO_F + durs.reduce((t, d) => t + d - TRANSICAO_F, 0);
   const blocos = roteiro.cenas.map((c, i) => (
     <Sequence key={i} from={inicios[i]} durationInFrames={durs[i]} premountFor={30}>
-      {c.tipo === "foto" ? <Foto url={urls[c.arquivo_id]} legenda={c.legenda} i={i} duracao={durs[i]} cor={cor} /> : <Cartao cena={c} cor={cor} />}
+      {c.tipo === "foto" ? <Foto url={urls[c.arquivo_id]} legenda={c.legenda} i={i} duracao={durs[i]} cor={cor} />
+        : c.tipo === "pedal" ? <Pedal cena={c} cor={cor} duracao={durs[i]} /> : <Cartao cena={c} cor={cor} />}
     </Sequence>
   ));
   return (

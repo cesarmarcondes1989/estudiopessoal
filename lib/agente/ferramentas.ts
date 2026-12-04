@@ -191,7 +191,7 @@ const verDrive: Ferramenta = {
 const verFilmes: Ferramenta = {
   def: {
     name: "ver_filmes",
-    description: "Filmes do César: vídeos montados com as fotos do Drive (pedido, título, quantas fotos, duração, se o MP4 já foi gerado). Para um filme novo, sugira que ele peça na tela Filmes.",
+    description: "Filmes do César: vídeos montados com as fotos do Drive e os pedais do Strava (pedido, título, quantas fotos, duração, se o MP4 já foi gerado). Para um filme novo, sugira que ele peça na tela Filmes.",
     input_schema: semEntrada,
   },
   async rodar(_i, { supabase }) {

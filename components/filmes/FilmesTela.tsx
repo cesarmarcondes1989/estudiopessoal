@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Player } from "@remotion/player";
 import Filme from "./Filme";
@@ -10,9 +10,10 @@ import { put } from "@/components/drive/enviar";
 
 export type Projeto = { id: string; pedido: string; formato: Formato; roteiro: Roteiro | null; status: "roteirizando" | "pronto" | "erro"; erro: string | null; arquivo_id: string | null; criado_em: string };
 
-const EXEMPLOS = ["Um vídeo de tudo que vivi com a minha mulher", "As fotos de San Andreas, com os melhores momentos", "Meu ano de pedal, com os números do Strava", "Retrospectiva dos últimos 3 meses"];
+const EXEMPLOS = ["Um vídeo de tudo que vivi com a minha mulher", "As fotos de San Andreas, com os melhores momentos", "Meu ano de pedal: os maiores pedais com o traçado e os números do Strava", "Retrospectiva dos últimos 3 meses"];
 const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
 const seg = (r: Roteiro) => Math.round(duracaoFrames(r) / FPS);
+const resumo = (r: Roteiro) => { const f = r.cenas.filter((c) => c.tipo === "foto").length, p = r.cenas.filter((c) => c.tipo === "pedal").length; return [f && `${f} fotos`, p && `${p} pedais`].filter(Boolean).join(" · ") || "só cartões"; };
 const nomeArquivo = (t: string) => `${t.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w -]+/g, "").trim().slice(0, 60) || "filme"}.mp4`;
 
 export default function FilmesTela({ projetos, semTabela, fotos, podeDrive }: { projetos: Projeto[]; semTabela: boolean; fotos: number; podeDrive: boolean }) {
@@ -63,7 +64,7 @@ export default function FilmesTela({ projetos, semTabela, fotos, podeDrive }: { 
                   <div className="font-semibold">{p.roteiro?.titulo ?? p.pedido}</div>
                   <div className="note text-[13px]">
                     {dataBR(p.criado_em)} · {p.formato === "vertical" ? "vertical" : "horizontal"}
-                    {p.roteiro && ` · ${p.roteiro.cenas.filter((c) => c.tipo === "foto").length} fotos · ${seg(p.roteiro)} s`}
+                    {p.roteiro && ` · ${resumo(p.roteiro)} · ${seg(p.roteiro)} s`}
                     {p.arquivo_id && " · MP4 no Drive"}
                     {p.status === "roteirizando" && " · montando…"}
                     {p.status === "erro" && ` · erro: ${p.erro ?? "falhou"}`}
@@ -90,7 +91,6 @@ function Editor({ projeto, podeDrive }: { projeto: Projeto & { roteiro: Roteiro 
   const [render, setRender] = useState<{ fase: string; p: number } | null>(null);
   const [mp4, setMp4] = useState<string | null>(null);
   const { width, height } = TAMANHO[projeto.formato];
-  const ids = useMemo(() => r.cenas.flatMap((c) => (c.tipo === "foto" ? [c.arquivo_id] : [])), [r.cenas]);
 
   useEffect(() => {
     let vivo = true;
@@ -153,7 +153,7 @@ function Editor({ projeto, podeDrive }: { projeto: Projeto & { roteiro: Roteiro 
       <div className="row !items-start mb-3">
         <div className="flex-1">
           <div className="card-t !mb-0.5">{r.titulo}</div>
-          <div className="note text-[13px]">“{projeto.pedido}” · {ids.length} fotos · {seg(r)} s</div>
+          <div className="note text-[13px]">“{projeto.pedido}” · {resumo(r)} · {seg(r)} s</div>
         </div>
       </div>
       <div className={`grid gap-4 ${vertical ? "md:grid-cols-[minmax(0,340px)_1fr]" : ""}`}>
@@ -188,9 +188,10 @@ function Editor({ projeto, podeDrive }: { projeto: Projeto & { roteiro: Roteiro 
               <div key={i} className="flex gap-2 items-center rounded-lg bg-white/5 p-1.5">
                 {c.tipo === "foto"
                   ? (urls?.[c.arquivo_id] ? <img src={urls[c.arquivo_id]} alt="" className="w-12 h-12 rounded-md object-cover shrink-0" /> : <div className="w-12 h-12 rounded-md bg-white/10 shrink-0" />)
-                  : <div className="w-12 h-12 rounded-md shrink-0 grid place-items-center text-[11px] font-bold" style={{ background: r.cor, color: "#0b1430" }}>{c.tipo === "numero" ? "123" : "Aa"}</div>}
+                  : <div className="w-12 h-12 rounded-md shrink-0 grid place-items-center text-[11px] font-bold" style={{ background: r.cor, color: "#0b1430" }}>{c.tipo === "numero" ? "123" : c.tipo === "pedal" ? "🚴" : "Aa"}</div>}
                 <div className="flex-1 min-w-0">
                   {c.tipo === "foto" && <input className="in !min-h-[34px] !py-1 text-sm" value={c.legenda ?? ""} maxLength={120} placeholder="sem legenda" onChange={(e) => cena(i, { legenda: e.target.value || null })} />}
+                  {c.tipo === "pedal" && <input className="in !min-h-[34px] !py-1 text-sm" value={c.legenda ?? ""} maxLength={120} placeholder={`${c.nome} · ${String(c.km).replace(".", ",")} km`} onChange={(e) => cena(i, { legenda: e.target.value || null })} />}
                   {c.tipo === "titulo" && <input className="in !min-h-[34px] !py-1 text-sm" value={c.texto} maxLength={80} onChange={(e) => cena(i, { texto: e.target.value })} />}
                   {c.tipo === "numero" && <div className="flex gap-1"><input className="in !min-h-[34px] !py-1 text-sm !w-24" value={c.valor} maxLength={20} onChange={(e) => cena(i, { valor: e.target.value })} /><input className="in !min-h-[34px] !py-1 text-sm" value={c.rotulo} maxLength={80} onChange={(e) => cena(i, { rotulo: e.target.value })} /></div>}
                 </div>

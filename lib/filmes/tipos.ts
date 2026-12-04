@@ -4,7 +4,13 @@ import { z } from "zod";
 export const CenaFoto = z.object({ tipo: z.literal("foto"), arquivo_id: z.string().uuid(), legenda: z.string().max(120).nullable().optional(), segundos: z.number().min(1.5).max(8) });
 export const CenaTitulo = z.object({ tipo: z.literal("titulo"), texto: z.string().min(1).max(80), sub: z.string().max(120).nullable().optional(), segundos: z.number().min(1.5).max(6) });
 export const CenaNumero = z.object({ tipo: z.literal("numero"), valor: z.string().min(1).max(20), rotulo: z.string().min(1).max(80), segundos: z.number().min(1.5).max(6) });
-export const Cena = z.discriminatedUnion("tipo", [CenaFoto, CenaTitulo, CenaNumero]);
+// pedal do Strava: o servidor completa nome, números e o traçado (pontos 0..1) a partir do id
+export const CenaPedal = z.object({
+  tipo: z.literal("pedal"), atividade_id: z.number().int(), legenda: z.string().max(120).nullable().optional(), segundos: z.number().min(2).max(8),
+  nome: z.string().max(200), data: z.string().max(40), km: z.number(), elevacao: z.number(), tempo: z.string().max(20), fc: z.number().nullable(),
+  pontos: z.array(z.tuple([z.number(), z.number()])).max(400),
+});
+export const Cena = z.discriminatedUnion("tipo", [CenaFoto, CenaTitulo, CenaNumero, CenaPedal]);
 export const Roteiro = z.object({
   titulo: z.string().min(1).max(80),
   subtitulo: z.string().max(120).nullable().optional(),

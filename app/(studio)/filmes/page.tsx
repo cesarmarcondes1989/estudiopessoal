@@ -11,7 +11,7 @@ export default async function Filmes() {
   const { count } = await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).like("mime", "image/%").eq("status", "pronto").is("lixeira_em", null);
   return (
     <>
-      <Head titulo="Filmes" sub="Peça em uma frase; a IA escolhe as fotos do Drive, escreve o roteiro e o Remotion monta o vídeo." />
+      <Head titulo="Filmes" sub="Peça em uma frase; a IA escolhe as fotos do Drive e os pedais do Strava, escreve o roteiro e o Remotion monta o vídeo." />
       <FilmesTela projetos={(data ?? []) as Projeto[]} semTabela={!!error} fotos={count ?? 0} podeDrive={r2Configurado()} />
     </>
   );
