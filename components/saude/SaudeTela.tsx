@@ -8,7 +8,7 @@ import { nomeCategoria, SINTOMAS, type Ambiente, type Refeicao, type Remedio, ty
 import type { Suspeito } from "@/lib/saude/cruzamento";
 
 type Config = { cidade: string | null; temLocal: boolean; remedios: { nome: string; dose?: string }[]; fc_max: number | null; fc_repouso: number | null };
-type Cruzamento = { alimentos: Suspeito[]; ambiente: Suspeito[]; refeicoes: number; crises: number; dias: number };
+type Cruzamento = { alimentos: Suspeito[]; ambiente: Suspeito[]; refeicoes: number; crises: number; dias: number; treinos?: number };
 
 const diaSP = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const horaBR = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -124,7 +124,7 @@ export default function SaudeTela({ config, refeicoes, sintomas, remedios, ambie
                   <span className={`tag ${s.confianca === "alta" ? "dn" : ""}`}>{s.vezesMais.toFixed(1).replace(".", ",")}× · {s.confianca}</span>
                 </div>
               ))}
-              <p className="note mt-2">Crise de 1 h a 24 h depois de comer. É uma pista para levar ao médico, não um diagnóstico.</p>
+              <p className="note mt-2">Crise de 1 h a 24 h depois de comer, no mesmo dia do clima, ou até 12 h depois do treino (Atividades). É uma pista para levar ao médico, não um diagnóstico.</p>
             </>
           )}
         </div>

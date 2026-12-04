@@ -14,7 +14,9 @@ function confianca(n: number, vezesMais: number): Suspeito["confianca"] {
   return "baixa";
 }
 
-export function cruzar(refeicoes: Refeicao[], sintomas: Sintoma[], ambiente: Ambiente[], tipos = ["asma", "alergia", "nariz"]) {
+export type TreinoDia = { inicio: string; trimp: number | null; zonas_s: number[] | null };
+
+export function cruzar(refeicoes: Refeicao[], sintomas: Sintoma[], ambiente: Ambiente[], tipos = ["asma", "alergia", "nariz"], treinos: TreinoDia[] = []) {
   const crises = sintomas.filter((s) => tipos.includes(s.tipo)).map((s) => new Date(s.quando).getTime());
   const teveDepois = (t: number) => crises.some((c) => c - t >= JANELA.de && c - t <= JANELA.ate);
 
@@ -48,5 +50,17 @@ export function cruzar(refeicoes: Refeicao[], sintomas: Sintoma[], ambiente: Amb
     return { chave, nome, vezes: dias.length, comSintoma: hits, taxa, base: baseDia, vezesMais, confianca: confianca(dias.length, vezesMais) };
   }).filter((s) => s.vezes >= 3 && s.comSintoma >= 2 && s.vezesMais > 1.15);
 
-  return { alimentos, ambiente: ambienteSusp, refeicoes: refeicoes.length, crises: crises.length, dias: diasComDado };
+  // treinos: crise de 0 a 12 h depois de um treino forte (muito tempo em Z4/Z5 ou carga alta), e treino no frio
+  const forte = (t: TreinoDia) => ((t.zonas_s?.[3] ?? 0) + (t.zonas_s?.[4] ?? 0) >= 20 * 60) || (t.trimp ?? 0) >= 150;
+  const frioDia = new Set(ambiente.filter((a) => a.temp_min != null && a.temp_min < 12).map((a) => a.dia));
+  const dSP = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const depoisTreino = (t: TreinoDia) => { const x = new Date(t.inicio).getTime(); return crises.some((c) => c - x >= 0 && c - x <= 12 * H); };
+  const baseTreino = treinos.length ? treinos.filter(depoisTreino).length / treinos.length : 0;
+  const treinoSusp: Suspeito[] = ([["treino_forte", "Treino forte (Z4/Z5 ou carga alta)", forte], ["treino_frio", "Treino em dia frio", (t: TreinoDia) => frioDia.has(dSP(t.inicio))]] as const).map(([chave, nome, f]) => {
+    const lista = treinos.filter(f), hits = lista.filter(depoisTreino).length;
+    const taxa = lista.length ? hits / lista.length : 0, vezesMais = baseTreino > 0 ? taxa / baseTreino : taxa > 0 ? 2 : 0;
+    return { chave, nome, vezes: lista.length, comSintoma: hits, taxa, base: baseTreino, vezesMais, confianca: confianca(lista.length, vezesMais) };
+  }).filter((s) => s.vezes >= 3 && s.comSintoma >= 2 && s.vezesMais > 1.15);
+
+  return { alimentos, ambiente: [...ambienteSusp, ...treinoSusp], refeicoes: refeicoes.length, crises: crises.length, dias: diasComDado, treinos: treinos.length };
 }

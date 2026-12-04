@@ -62,3 +62,10 @@ export async function planoParaTarefas(treinos: unknown) {
   revalidatePath("/", "layout");
   return linhas.length;
 }
+
+export async function compartilharComAgente(sim: boolean) {
+  const { supabase, uid } = await usuario();
+  const { error } = await supabase.from("atv_conexao").update({ compartilhar_agente: sim }).eq("user_id", uid);
+  if (error) throw new Error(error.message);
+  revalidatePath("/atividades");
+}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { desconectarStrava, planoParaTarefas, recalcularZonas, sincronizarAgora } from "@/app/(studio)/atividades/actions";
+import { compartilharComAgente, desconectarStrava, planoParaTarefas, recalcularZonas, sincronizarAgora } from "@/app/(studio)/atividades/actions";
 import type { Treino, Zona } from "@/lib/atividades/calc";
 
 type Atv = { id: number; nome: string; tipo: string; inicio: string; distancia_m: number; tempo_mov_s: number; elevacao_m: number; vel_media: number | null; fc_media: number | null; fc_max: number | null; potencia_norm: number | null; trimp: number | null; zonas_s: number[] | null };
@@ -16,7 +16,7 @@ const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day:
 const AVISOS: Record<string, string> = { ok: "Strava conectado. A importação do histórico continua aos poucos.", recusado: "Você não autorizou no Strava.", sem_permissao: "Marque a permissão de ver as atividades no Strava e tente de novo.", erro: "Não deu para conectar ao Strava. Tente de novo." };
 
 export default function AtividadesTela(p: {
-  configurado: boolean; conexao: { nome: string | null; foto: string | null; ultima_sync: string | null; importou_tudo: boolean; erro: string | null } | null; aviso: string | null;
+  configurado: boolean; conexao: { nome: string | null; foto: string | null; ultima_sync: string | null; importou_tudo: boolean; erro: string | null; compartilhar_agente?: boolean | null } | null; aviso: string | null;
   fcMax: number; fcMaxDoPerfil: boolean; zonas: Zona[]; semanas: Semana[]; forma: Forma; zonas28: number[];
   recordes: { distancia: Rec; subida: Rec; tempo: Rec; kmAno: number; pedaisAno: number; total: number }; recentes: Atv[]; plano: Treino[]; criseRecente: boolean;
 }) {
@@ -103,7 +103,7 @@ export default function AtividadesTela(p: {
               </div>
             ))}
             <button className="btn mt-3" disabled={pend} onClick={() => start(async () => { try { const n = await planoParaTarefas(p.plano); setMsg(`${n} treinos viraram tarefas, com a data de cada um.`); } catch { setMsg("Não deu para criar as tarefas."); } })}>Criar tarefas com o plano</button>
-            <p className="note mt-2">Volume baseado nas suas últimas 4 semanas, ajustado pela forma e pelo frio do dia. Calculado por regras de treino; os dados do Strava não passam por IA.</p>
+            <p className="note mt-2">Volume baseado nas suas últimas 4 semanas, ajustado pela forma, por crise de asma recente e pelo frio do dia.</p>
           </div>
 
           <div className="card">
@@ -149,6 +149,11 @@ export default function AtividadesTela(p: {
               <div key={rot} className="row"><span className="flex-1">{rot}</span>{r ? <><b>{f(r)}</b><span className="note">{dataBR(r.inicio)}</span></> : <span className="note">—</span>}</div>
             ))}
           </div>
+          <label className="card !p-3 flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" className="w-[18px] h-[18px] mt-0.5 accent-teal" checked={p.conexao.compartilhar_agente !== false} disabled={pend}
+              onChange={(e) => { const v = e.target.checked; start(async () => { await compartilharComAgente(v); router.refresh(); }); }} />
+            <span><b className="text-sm">O Agente pode ler os treinos</b><span className="block note">Ele cruza com Saúde, tarefas e agenda. As regras da API do Strava restringem o uso dos dados com IA; se isso virar problema, desligue aqui.</span></span>
+          </label>
           <p className="note">Dados do Strava. Compatível com Strava.</p>
         </div>
       </div>

@@ -196,16 +196,17 @@ const verSaude: Ferramenta = {
   },
   async rodar(_i, { supabase }) {
     const d14 = new Date(Date.now() - 14 * 864e5).toISOString(), d120 = new Date(Date.now() - 120 * 864e5).toISOString();
-    const [ref, sint, rem, amb, sono] = await Promise.all([
+    const [ref, sint, rem, amb, sono, trn] = await Promise.all([
       supabase.from("saude_refeicoes").select("quando,descricao,categorias").gte("quando", d120).order("quando", { ascending: false }).limit(1000),
       supabase.from("saude_sintomas").select("quando,tipo,intensidade,usou_remedio,notas").gte("quando", d120).order("quando", { ascending: false }).limit(500),
       supabase.from("saude_remedios").select("quando,nome,dose").gte("quando", d14).order("quando", { ascending: false }).limit(100),
       supabase.from("saude_ambiente").select("dia,temp_min,temp_max,umidade,pm25").gte("dia", d120.slice(0, 10)).order("dia", { ascending: false }),
       supabase.from("saude_sono").select("dia,horas,spo2_media,resp_media").gte("dia", d14.slice(0, 10)).order("dia", { ascending: false }),
+      supabase.from("atv_atividades").select("inicio,trimp,zonas_s").gte("inicio", d120).limit(2000),
     ]);
     const num = (a: Record<string, unknown>) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === "string" && k !== "dia" && !isNaN(Number(v)) ? Number(v) : v]));
     const { cruzar } = await import("@/lib/saude/cruzamento");
-    const s = cruzar((ref.data ?? []) as never, (sint.data ?? []) as never, (amb.data ?? []).map(num) as never);
+    const s = cruzar((ref.data ?? []) as never, (sint.data ?? []) as never, (amb.data ?? []).map(num) as never, undefined, (trn.data ?? []).map((x) => ({ ...x, trimp: x.trimp == null ? null : Number(x.trimp) })));
     return {
       refeicoes_14d: (ref.data ?? []).filter((r) => r.quando >= d14).map((r) => ({ quando: r.quando, o_que: r.descricao, categorias: r.categorias })),
       sintomas_14d: (sint.data ?? []).filter((r) => r.quando >= d14),
@@ -214,6 +215,44 @@ const verSaude: Ferramenta = {
       sono_14d: sono.data ?? [],
       suspeitos: [...s.alimentos, ...s.ambiente].map((x) => ({ o_que: x.nome, crise_em: `${x.comSintoma}/${x.vezes}`, vezes_mais_que_o_normal: Math.round(x.vezesMais * 10) / 10, confianca: x.confianca })),
       base: { refeicoes: s.refeicoes, crises: s.crises, dias_com_ar: s.dias },
+    };
+  },
+};
+
+const verAtividades: Ferramenta = {
+  def: {
+    name: "ver_atividades",
+    description: "Treinos e pedais do César (Strava, com cinta cardíaca): forma (condicionamento, fadiga, equilíbrio), horas e km por semana, tempo por zona de FC em 28 dias, últimas atividades com FC/potência/carga/zonas, recordes, zonas de FC e o plano da semana sugerido. Use para falar de treino, recuperação, e cruzar com Saúde (asma) e com a agenda.",
+    input_schema: semEntrada,
+  },
+  async rodar(_i, { supabase }) {
+    const { data: con } = await supabase.from("atv_conexao").select("compartilhar_agente,ultima_sync").maybeSingle();
+    if (!con) return { aviso: "Strava ainda não conectado (módulo Atividades)." };
+    if (con.compartilhar_agente === false) return { aviso: "O César desligou o compartilhamento das Atividades com o agente." };
+    const { forma, zonas, planoSemana, FC_MAX_PADRAO } = await import("@/lib/atividades/calc");
+    const [{ data: cfg }, { data: atvs }, { data: crises }] = await Promise.all([
+      supabase.from("saude_config").select("fc_max").maybeSingle(),
+      supabase.from("atv_atividades").select("nome,tipo,inicio,distancia_m,tempo_mov_s,elevacao_m,fc_media,fc_max,potencia_norm,trimp,zonas_s").gte("inicio", new Date(Date.now() - 200 * 864e5).toISOString()).order("inicio", { ascending: false }).limit(2000),
+      supabase.from("saude_sintomas").select("quando").eq("tipo", "asma").gte("quando", new Date(Date.now() - 3 * 864e5).toISOString()).limit(1),
+    ]);
+    const fcMax = cfg?.fc_max ?? FC_MAX_PADRAO;
+    const lista = (atvs ?? []).map((a) => ({ ...a, trimp: a.trimp == null ? null : Number(a.trimp) }));
+    const f = forma(lista);
+    const semanas = Array.from({ length: 8 }, (_, i) => {
+      const fim = Date.now() - i * 7 * 864e5, ini = fim - 7 * 864e5;
+      const da = lista.filter((a) => { const x = new Date(a.inicio).getTime(); return x > ini && x <= fim; });
+      return { semana: i === 0 ? "últimos 7 dias" : `há ${i} semana(s)`, treinos: da.length, km: Math.round(da.reduce((s, a) => s + Number(a.distancia_m), 0) / 100) / 10, horas: Math.round(da.reduce((s, a) => s + a.tempo_mov_s, 0) / 360) / 10 };
+    });
+    const z = [0, 0, 0, 0, 0];
+    lista.filter((a) => new Date(a.inicio).getTime() > Date.now() - 28 * 864e5 && a.zonas_s).forEach((a) => (a.zonas_s as number[]).forEach((s, i) => (z[i] += s)));
+    const horas4 = semanas.slice(0, 4).reduce((s, w) => s + w.horas, 0) / 4;
+    return {
+      fc_max: fcMax, zonas: zonas(fcMax).map((x) => `Z${x.n} ${x.nome}: ${x.de}-${x.ate} bpm`),
+      forma: { condicionamento: f.condicionamento, fadiga: f.fadiga, equilibrio: f.equilibrio, estado: f.estado.rotulo },
+      semanas, minutos_por_zona_28d: z.map((s) => Math.round(s / 60)),
+      ultimas: lista.slice(0, 10).map((a) => ({ nome: a.nome, tipo: a.tipo, dia: a.inicio.slice(0, 10), km: Math.round(Number(a.distancia_m) / 100) / 10, min: Math.round(a.tempo_mov_s / 60), subida_m: Math.round(Number(a.elevacao_m)), fc_media: a.fc_media, fc_max: a.fc_max, watts_norm: a.potencia_norm, carga: a.trimp, min_por_zona: (a.zonas_s as number[] | null)?.map((s) => Math.round(s / 60)) ?? null })),
+      plano_da_semana: planoSemana({ horasSemana: horas4, equilibrio: f.equilibrio, fcMax, criseRecente: (crises ?? []).length > 0, frio: false }).map((t) => `${t.dia}: ${t.titulo} (${t.minutos} min) — ${t.detalhe}`),
+      ultima_sincronizacao: con.ultima_sync,
     };
   },
 };
@@ -288,4 +327,4 @@ const proporConcluir: Ferramenta = {
   },
 };
 
-export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, verSaude, proporCriar, proporAtualizar, proporConcluir];
+export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, verSaude, verAtividades, proporCriar, proporAtualizar, proporConcluir];

@@ -19,16 +19,17 @@ export default async function Saude() {
     if (!hoje) await atualizarAmbiente(supabase, { lat: cfg.lat, lng: cfg.lng, cidade: cfg.cidade }, 7).catch((e) => console.error("ambiente:", e));
   }
 
-  const [ref, sint, rem, amb, sono] = await Promise.all([
+  const [ref, sint, rem, amb, sono, trn] = await Promise.all([
     supabase.from("saude_refeicoes").select("id,quando,descricao,itens,categorias,arquivo_id").gte("quando", desde(120)).order("quando", { ascending: false }).limit(1000),
     supabase.from("saude_sintomas").select("id,quando,tipo,intensidade,usou_remedio,notas").gte("quando", desde(120)).order("quando", { ascending: false }).limit(1000),
     supabase.from("saude_remedios").select("id,quando,nome,dose,motivo").gte("quando", desde(30)).order("quando", { ascending: false }).limit(300),
     supabase.from("saude_ambiente").select("dia,cidade,temp_min,temp_max,umidade,pm25,pm10,ozonio").gte("dia", desde(120).slice(0, 10)).order("dia", { ascending: false }),
     supabase.from("saude_sono").select("dia,horas,fc_repouso,spo2_media,resp_media").gte("dia", desde(14).slice(0, 10)).order("dia", { ascending: false }),
+    supabase.from("atv_atividades").select("inicio,trimp,zonas_s").gte("inicio", desde(120)).limit(2000),
   ]);
   const refeicoes = (ref.data ?? []) as Refeicao[], sintomas = (sint.data ?? []) as Sintoma[];
   const ambiente = ((amb.data ?? []) as Ambiente[]).map((a) => ({ ...a, temp_min: a.temp_min == null ? null : Number(a.temp_min), temp_max: a.temp_max == null ? null : Number(a.temp_max), umidade: a.umidade == null ? null : Number(a.umidade), pm25: a.pm25 == null ? null : Number(a.pm25), pm10: a.pm10 == null ? null : Number(a.pm10), ozonio: a.ozonio == null ? null : Number(a.ozonio) }));
-  const suspeitos = cruzar(refeicoes, sintomas, ambiente);
+  const suspeitos = cruzar(refeicoes, sintomas, ambiente, undefined, (trn.data ?? []).map((t) => ({ ...t, trimp: t.trimp == null ? null : Number(t.trimp) })));
 
   // fotos das refeições dos últimos 7 dias
   const recentes = refeicoes.filter((r) => r.quando >= desde(7));
