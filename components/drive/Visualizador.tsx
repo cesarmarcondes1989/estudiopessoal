@@ -91,6 +91,9 @@ export default function Visualizador({ arquivo: a, pastas, caminhoDe, anterior, 
         <div className="note grid gap-0.5 mb-3">
           <span>{tamanhoBR(a.tamanho)}{a.largura && a.altura ? ` · ${a.largura}×${a.altura}` : ""}</span>
           {a.tirada_em && <span>Foto de {dataHora(a.tirada_em)}</span>}
+          {a.lat != null && a.lng != null && (
+            <a className="hover:text-teal" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=15/${a.lat}/${a.lng}`} target="_blank" rel="noreferrer">📍 {a.lugar || `${a.lat.toFixed(4)}, ${a.lng.toFixed(4)}`}</a>
+          )}
           <span>Enviado em {dataHora(a.criado_em)}</span>
         </div>
 

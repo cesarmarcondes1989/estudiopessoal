@@ -16,7 +16,7 @@ type Msg = Anthropic.Beta.BetaMessageParam;
 const SISTEMA = `Você é o roteirista de filmes curtos do Estúdio Pessoal do César. A partir do pedido dele, você monta um vídeo com as fotos do Drive dele.
 
 Como trabalhar:
-1. Use buscar_fotos quantas vezes precisar (termos diferentes, períodos, pessoas, favoritas) até ter boas opções. Os termos buscam na descrição que a IA fez de cada foto, nas etiquetas, nas pessoas marcadas e no nome.
+1. Use buscar_fotos quantas vezes precisar (termos diferentes, períodos, pessoas, favoritas) até ter boas opções. Os termos buscam na descrição que a IA fez de cada foto, nas etiquetas, nas pessoas marcadas, no nome e no lugar onde a foto foi tirada (bairro, cidade, estado, país, vindo do GPS). Use o lugar para separar capítulos de uma viagem e nas legendas.
 2. Atividades do Strava (pedais, corridas): use buscar_atividades com o período. Você pode pôr um pedal como cena própria ({tipo:'pedal', atividade_id}), que mostra o traçado da rota se desenhando com km, subida, tempo e FC — ótimo para viagens, provas e retrospectivas de treino. Combine com as fotos do mesmo dia quando houver. Os totais de buscar_atividades servem para cartões de número (km no ano, metros de subida...).
 3. Para outros números ou contexto (patrimônio, saúde, tarefas), consulte os especialistas ver_*. Nunca invente números.
 4. Termine SEMPRE chamando montar_roteiro com o roteiro final.
@@ -43,7 +43,8 @@ export async function roteirizar(sb: SupabaseClient, pedido: string, formato: "v
 
   const buscar = async (input: unknown) => {
     const b = BuscaIn.parse(input ?? {});
-    let q = sb.from("drive_arquivos").select("id,nome,descricao,tags,pessoas,tirada_em,criado_em,favorito,pasta_id").eq("status", "pronto").is("lixeira_em", null).like("mime", "image/%");
+    const comLugar = !(await sb.from("drive_arquivos").select("lugar").limit(1)).error; // coluna da migração 0016
+    let q = sb.from("drive_arquivos").select(`id,nome,descricao,tags,pessoas,tirada_em,criado_em,favorito,pasta_id${comLugar ? ",lugar" : ""}`).eq("status", "pronto").is("lixeira_em", null).like("mime", "image/%");
     if (b.busca?.trim()) q = q.textSearch("busca", b.busca.normalize("NFD").replace(/[̀-ͯ]/g, ""), { config: "portuguese", type: "websearch" });
     if (b.de) q = q.or(`tirada_em.gte.${b.de},and(tirada_em.is.null,criado_em.gte.${b.de})`);
     if (b.ate) q = q.or(`tirada_em.lte.${b.ate}T23:59:59,and(tirada_em.is.null,criado_em.lte.${b.ate}T23:59:59)`);
@@ -53,9 +54,10 @@ export async function roteirizar(sb: SupabaseClient, pedido: string, formato: "v
       const { data: ps } = await sb.from("drive_pastas").select("id").ilike("nome", `%${b.pasta.replace(/[%_,()]/g, " ")}%`).limit(20);
       q = q.in("pasta_id", (ps ?? []).map((p) => p.id).concat(["00000000-0000-0000-0000-000000000000"]));
     }
-    const { data } = await q.order("tirada_em", { ascending: true, nullsFirst: false }).limit(80);
+    const { data: bruto } = await q.order("tirada_em", { ascending: true, nullsFirst: false }).limit(80);
+    const data = bruto as unknown as { id: string; nome: string; descricao: string | null; tags: string[] | null; pessoas: string[] | null; tirada_em: string | null; criado_em: string; favorito: boolean; lugar?: string | null }[] | null;
     (data ?? []).forEach((a) => encontradas.add(a.id));
-    return { total: data?.length ?? 0, fotos: (data ?? []).map((a) => ({ id: a.id, data: (a.tirada_em ?? a.criado_em)?.slice(0, 16), favorita: a.favorito, pessoas: a.pessoas, etiquetas: a.tags?.slice(0, 8), descricao: a.descricao?.slice(0, 180) ?? a.nome })) };
+    return { total: data?.length ?? 0, fotos: (data ?? []).map((a) => ({ id: a.id, data: (a.tirada_em ?? a.criado_em)?.slice(0, 16), favorita: a.favorito, lugar: a.lugar || undefined, pessoas: a.pessoas, etiquetas: a.tags?.slice(0, 8), descricao: a.descricao?.slice(0, 180) ?? a.nome })) };
   };
 
   const atividades = new Set<number>();

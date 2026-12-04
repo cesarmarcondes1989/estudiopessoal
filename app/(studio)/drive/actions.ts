@@ -7,6 +7,8 @@ import { apagarObjeto, linkAssinado } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
 import { clienteParaDepois } from "@/lib/agente/escopo";
+import { preencherLugar } from "@/lib/drive/lugar";
+import type { ArquivoTela } from "@/components/drive/DriveTela";
 
 const pronto = () => revalidatePath("/drive", "layout");
 const uuid = z.string().uuid();
@@ -178,4 +180,38 @@ export async function anexosDaTarefa(tarefaId: number) {
   const arqs = (data ?? []).map((l) => (Array.isArray(l.drive_arquivos) ? l.drive_arquivos[0] : l.drive_arquivos) as { id: string; nome: string; mime: string; chave_mini: string | null; lixeira_em: string | null } | null)
     .filter((a): a is NonNullable<typeof a> => !!a && !a.lixeira_em);
   return Promise.all(arqs.map(async (a) => ({ id: a.id, nome: a.nome, mime: a.mime, mini: a.chave_mini ? await linkAssinado(a.chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null })));
+}
+
+/** Fotos antigas com GPS e sem nome de lugar: preenche um lote (~25 s) e diz quantas faltam. */
+export async function preencherLugares() {
+  const supabase = await supabaseServer();
+  const inicio = Date.now();
+  let feitos = 0;
+  while (Date.now() - inicio < 25_000) {
+    const { data } = await supabase.from("drive_arquivos").select("id,lat,lng").not("lat", "is", null).is("lugar", null).is("lixeira_em", null).limit(10);
+    if (!data?.length) break;
+    for (const a of data) {
+      const consultou = await preencherLugar(supabase, a);
+      feitos++;
+      if (consultou) await new Promise((ok) => setTimeout(ok, 1100)); // o Nominatim pede 1 consulta por segundo
+      if (Date.now() - inicio > 25_000) break;
+    }
+  }
+  const { count } = await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).not("lat", "is", null).is("lugar", null).is("lixeira_em", null);
+  return { feitos, faltam: count ?? 0 };
+}
+
+/** Arquivos completos (com miniatura assinada) para a lista e o visualizador do mapa. */
+export async function arquivosPorIds(ids: string[]): Promise<ArquivoTela[]> {
+  const lista = z.array(uuid).max(120).parse(ids);
+  if (!lista.length) return [];
+  const supabase = await supabaseServer();
+  const campos = "id,nome,mime,tamanho,chave_mini,largura,altura,tirada_em,status_ia,descricao,tags,pessoas,doc_tipo,vencimento,favorito,lixeira_em,pasta_id,criado_em,lat,lng";
+  let r: { data: unknown[] | null; error: unknown } = await supabase.from("drive_arquivos").select(campos + ",lugar").in("id", lista);
+  if (r.error) r = await supabase.from("drive_arquivos").select(campos).in("id", lista); // antes da migração 0016
+  const por = new Map(((r.data ?? []) as unknown as (Omit<ArquivoTela, "mini"> & { chave_mini: string | null })[]).map((a) => [a.id, a]));
+  return Promise.all(lista.filter((id) => por.has(id)).map(async (id) => {
+    const { chave_mini, ...a } = por.get(id)!;
+    return { ...a, mini: chave_mini ? await linkAssinado(chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null } as ArquivoTela;
+  }));
 }

@@ -5,15 +5,21 @@ import { linkAssinado, r2Configurado } from "@/lib/drive/r2";
 import { entenderBusca } from "@/lib/drive/ia";
 import { hojeSP, semAcento, tamanhoBR } from "@/lib/drive/comum";
 
-const CAMPOS = "id,nome,mime,tamanho,chave_mini,largura,altura,tirada_em,status_ia,descricao,tags,pessoas,doc_tipo,vencimento,favorito,lixeira_em,pasta_id,criado_em";
-type Ver = "tudo" | "fotos" | "documentos" | "favoritos" | "vencimentos" | "lixeira";
+export const maxDuration = 60; // o preenchimento dos lugares roda em lotes de ~25 s
+
+const CAMPOS_BASE = "id,nome,mime,tamanho,chave_mini,largura,altura,tirada_em,status_ia,descricao,tags,pessoas,doc_tipo,vencimento,favorito,lixeira_em,pasta_id,criado_em,lat,lng";
+type Ver = "tudo" | "fotos" | "documentos" | "favoritos" | "vencimentos" | "lixeira" | "mapa";
 
 export default async function Drive({ searchParams }: { searchParams: Promise<{ p?: string; q?: string; ver?: string }> }) {
   const sp = await searchParams;
-  const ver = (["fotos", "documentos", "favoritos", "vencimentos", "lixeira"].includes(sp.ver ?? "") ? sp.ver : "tudo") as Ver;
+  const ver = (["fotos", "documentos", "favoritos", "vencimentos", "lixeira", "mapa"].includes(sp.ver ?? "") ? sp.ver : "tudo") as Ver;
   const q = (sp.q ?? "").trim().slice(0, 200);
   const pastaId = !q && ver === "tudo" ? sp.p ?? null : null;
   const supabase = await supabaseServer();
+
+  // a coluna "lugar" chega com a migração 0016; até lá a tela funciona sem ela
+  const temLugar = !(await supabase.from("drive_arquivos").select("lugar").limit(1)).error;
+  const CAMPOS = temLugar ? CAMPOS_BASE + ",lugar" : CAMPOS_BASE;
 
   const { data: todasPastas } = await supabase.from("drive_pastas").select("id,nome,pai_id,ia_ativa").order("nome");
   const pastas = (todasPastas ?? []) as PastaTela[];
@@ -44,7 +50,7 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
   else if (ver === "tudo") query = pastaId ? query.eq("pasta_id", pastaId) : query.is("pasta_id", null);
 
   query = ver === "vencimentos" ? query.order("vencimento", { ascending: true }) : query.order("tirada_em", { ascending: false, nullsFirst: false }).order("criado_em", { ascending: false });
-  let { data: lista } = await query.limit(300);
+  let { data: lista } = ver === "mapa" && !q ? { data: [] as Record<string, unknown>[] } : await query.limit(300);
 
   // nada com todas as palavras? tenta com qualquer uma
   if (q && !(lista ?? []).length) {
@@ -58,10 +64,23 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
   }
 
   const configurado = r2Configurado();
-  const arquivos: ArquivoTela[] = await Promise.all((lista ?? []).map(async (a) => ({
-    ...(a as Omit<ArquivoTela, "mini">),
-    mini: configurado && a.chave_mini ? await linkAssinado(a.chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null,
+  type Linha = Omit<ArquivoTela, "mini"> & { chave_mini: string | null };
+  const arquivos: ArquivoTela[] = await Promise.all(((lista ?? []) as unknown as Linha[]).map(async ({ chave_mini, ...a }) => ({
+    ...a,
+    mini: configurado && chave_mini ? await linkAssinado(chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null,
   })));
+  // mapa: todos os pontos (só id, posição e data; as miniaturas vêm sob demanda)
+  let mapa: { pontos: [string, number, number, string | null][]; semLugar: number; temLugar: boolean } | null = null;
+  if (ver === "mapa") {
+    const pts: [string, number, number, string | null][] = [];
+    for (let de = 0; de < 30000; de += 1000) {
+      const { data } = await supabase.from("drive_arquivos").select("id,lat,lng,tirada_em").eq("status", "pronto").is("lixeira_em", null).not("lat", "is", null).order("id").range(de, de + 999);
+      (data ?? []).forEach((a) => pts.push([a.id, a.lat, a.lng, a.tirada_em ?? null]));
+      if ((data ?? []).length < 1000) break;
+    }
+    const semLugar = temLugar ? (await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).not("lat", "is", null).is("lugar", null).is("lixeira_em", null)).count ?? 0 : 0;
+    mapa = { pontos: pts, semLugar, temLugar };
+  }
   const { data: uso } = await supabase.from("drive_uso").select("arquivos,bytes").maybeSingle();
 
   return (
@@ -72,7 +91,7 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
           Falta configurar o armazenamento: crie o bucket no Cloudflare R2 e coloque <b>R2_ACCOUNT_ID</b>, <b>R2_ACCESS_KEY_ID</b>, <b>R2_SECRET_ACCESS_KEY</b> e <b>R2_BUCKET</b> na Vercel.
         </div>
       )}
-      <DriveTela key={`${pastaId}|${ver}|${q}`} pastas={pastas} pastaAtual={pastaId} arquivos={arquivos} ver={ver} q={q} entendido={entendido} podeSubir={configurado} />
+      <DriveTela key={`${pastaId}|${ver}|${q}`} pastas={pastas} pastaAtual={pastaId} arquivos={arquivos} ver={ver} q={q} entendido={entendido} podeSubir={configurado} mapa={mapa} />
     </>
   );
 }

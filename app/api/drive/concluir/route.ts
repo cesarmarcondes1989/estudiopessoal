@@ -5,6 +5,7 @@ import { tamanhoObjeto } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
 import { clienteParaDepois } from "@/lib/agente/escopo";
+import { preencherLugar } from "@/lib/drive/lugar";
 
 export const maxDuration = 120; // a análise da IA roda depois da resposta, dentro deste tempo
 
@@ -44,6 +45,10 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
 
   // depois da resposta, sem depender da sessão: chave do servidor, presa ao usuário
-  if (vaiPraIa) after(() => analisarArquivo(clienteParaDepois(supabase, user.id, db), { ...a, chave_mini: mini, tamanho: tam }));
+  if (vaiPraIa || (meta.lat != null && meta.lng != null)) after(async () => {
+    const sb = clienteParaDepois(supabase, user.id, db);
+    if (meta.lat != null && meta.lng != null) await preencherLugar(sb, { id, lat: meta.lat, lng: meta.lng }).catch((e) => console.error("lugar:", e));
+    if (vaiPraIa) await analisarArquivo(sb, { ...a, chave_mini: mini, tamanho: tam });
+  });
   return NextResponse.json({ ok: true, ia: vaiPraIa });
 }

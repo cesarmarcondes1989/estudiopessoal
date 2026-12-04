@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { alternarIaPasta, apagarDeVez, apagarPasta, criarPasta, editarArquivo, lixeira, moverArquivos, renomearPasta } from "@/app/(studio)/drive/actions";
 import { enviarArquivos, type Progresso } from "./enviar";
 import Visualizador from "./Visualizador";
+import dynamic from "next/dynamic";
+const MapaFotos = dynamic(() => import("./MapaFotos"), { ssr: false, loading: () => <div className="card note">Abrindo o mapa…</div> });
 import { tamanhoBR, tipoDe } from "@/lib/drive/comum";
 
 export type PastaTela = { id: string; nome: string; pai_id: string | null; ia_ativa: boolean };
@@ -11,15 +13,17 @@ export type ArquivoTela = {
   id: string; nome: string; mime: string; tamanho: number; mini: string | null; largura: number | null; altura: number | null;
   tirada_em: string | null; status_ia: string; descricao: string | null; tags: string[]; pessoas: string[]; doc_tipo: string | null;
   vencimento: string | null; favorito: boolean; lixeira_em: string | null; pasta_id: string | null; criado_em: string;
+  lat?: number | null; lng?: number | null; lugar?: string | null;
 };
+export type DadosMapa = { pontos: [string, number, number, string | null][]; semLugar: number; temLugar: boolean };
 
-const ABAS: [string, string][] = [["tudo", "Pastas"], ["fotos", "Fotos e vídeos"], ["documentos", "Documentos"], ["vencimentos", "Vencimentos"], ["favoritos", "Favoritos"], ["lixeira", "Lixeira"]];
+const ABAS: [string, string][] = [["tudo", "Pastas"], ["fotos", "Fotos e vídeos"], ["documentos", "Documentos"], ["vencimentos", "Vencimentos"], ["favoritos", "Favoritos"], ["mapa", "Mapa"], ["lixeira", "Lixeira"]];
 const TIPO_ARRASTE = "application/x-estudio-arquivos";
 const ICONE: Record<string, string> = { foto: "🖼", video: "🎬", documento: "📄", outro: "📦" };
 const dataBR = (iso: string) => new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
-export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entendido, podeSubir }: {
-  pastas: PastaTela[]; pastaAtual: string | null; arquivos: ArquivoTela[]; ver: string; q: string; entendido: string | null; podeSubir: boolean;
+export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entendido, podeSubir, mapa }: {
+  pastas: PastaTela[]; pastaAtual: string | null; arquivos: ArquivoTela[]; ver: string; q: string; entendido: string | null; podeSubir: boolean; mapa?: DadosMapa | null;
 }) {
   const router = useRouter();
   const [busca, setBusca] = useState(q);
@@ -195,7 +199,7 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
         </div>
       )}
 
-      {arquivos.length > 0 ? (
+      {ver === "mapa" && !q ? (mapa && <MapaFotos dados={mapa} pastas={pastas} caminhoDe={caminhoDe} />) : arquivos.length > 0 ? (
         ver === "vencimentos" ? (
           <div className="card">
             {arquivos.map((a, i) => (
