@@ -26,7 +26,8 @@ function data(s: string): number | null {
   return isNaN(t) ? null : t;
 }
 
-const linhas = (txt: string) => txt.split(/\r?\n|;;/).map((l) => l.trim()).filter(Boolean);
+// quebras de linha em volta da "|" (comuns ao montar o Texto no Atalho) não separam a amostra
+const linhas = (txt: string) => txt.replace(/[ \t]*\r?\n?[ \t]*\|[ \t]*\r?\n?[ \t]*/g, "|").split(/\r?\n|;;/).map((l) => l.trim()).filter(Boolean);
 
 // minutos cobertos por um conjunto de intervalos (sem contar sobreposição duas vezes)
 function minutos(iv: Amostra[]) {
