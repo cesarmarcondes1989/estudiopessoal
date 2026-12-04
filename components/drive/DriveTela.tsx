@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { alternarIaPasta, apagarDeVez, apagarPasta, criarPasta, lixeira, moverArquivos, renomearPasta } from "@/app/(studio)/drive/actions";
+import { alternarIaPasta, apagarDeVez, apagarPasta, criarPasta, editarArquivo, lixeira, moverArquivos, renomearPasta } from "@/app/(studio)/drive/actions";
 import { enviarArquivos, type Progresso } from "./enviar";
 import Visualizador from "./Visualizador";
 import { tamanhoBR, tipoDe } from "@/lib/drive/comum";
@@ -29,6 +29,11 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
   const [arrastando, setArrastando] = useState(false);
   const [pend, start] = useTransition();
   const inArq = useRef<HTMLInputElement>(null), inPasta = useRef<HTMLInputElement>(null);
+  const [favs, mudarFav] = useOptimistic(
+    Object.fromEntries(arquivos.map((a) => [a.id, a.favorito])) as Record<string, boolean>,
+    (s: Record<string, boolean>, m: { id: string; v: boolean }) => ({ ...s, [m.id]: m.v }),
+  );
+  const favoritar = (id: string) => start(async () => { const v = !favs[id]; mudarFav({ id, v }); await editarArquivo(id, { favorito: v }); router.refresh(); });
 
   const filhas = useMemo(() => (ver === "tudo" && !q ? pastas.filter((p) => p.pai_id === pastaAtual) : []), [pastas, pastaAtual, ver, q]);
   const trilha = useMemo(() => {
@@ -176,21 +181,27 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
               const tipo = tipoDe(a.mime, a.nome);
               const marcado = sel.has(a.id);
               return (
-                <button key={a.id} onClick={() => (selecionando ? alternarSel(a.id) : setAberto(i))}
-                  className={`group relative rounded-[12px] overflow-hidden border bg-bg2 text-left ${marcado ? "border-teal ring-2 ring-teal" : "border-line hover:border-teal"}`}>
-                  <div className="aspect-square bg-bg3 flex items-center justify-center overflow-hidden">
-                    {a.mini
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={a.mini} alt={a.descricao ?? a.nome} loading="lazy" className="w-full h-full object-cover" />
-                      : <span className="text-4xl" aria-hidden>{ICONE[tipo]}</span>}
-                  </div>
-                  <div className="p-2">
-                    <div className="truncate text-[13px] font-semibold">{a.nome}</div>
-                    <div className="note truncate">{a.status_ia === "pendente" ? "IA lendo…" : a.doc_tipo ?? (a.tirada_em ? dataBR(a.tirada_em) : tamanhoBR(a.tamanho))}</div>
-                  </div>
-                  {a.favorito && <span className="absolute top-1.5 right-2 text-yel" aria-label="favorito">★</span>}
-                  {selecionando && <span className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full border-2 ${marcado ? "bg-teal border-teal" : "bg-bg/70 border-ink"}`} />}
-                </button>
+                <div key={a.id} className={`group relative rounded-[12px] overflow-hidden border bg-bg2 ${marcado ? "border-teal ring-2 ring-teal" : "border-line hover:border-teal"}`}>
+                  <button className="block w-full text-left" onClick={() => (selecionando ? alternarSel(a.id) : setAberto(i))}>
+                    <div className="aspect-square bg-bg3 flex items-center justify-center overflow-hidden">
+                      {a.mini
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={a.mini} alt={a.descricao ?? a.nome} loading="lazy" className="w-full h-full object-cover" />
+                        : <span className="text-4xl" aria-hidden>{ICONE[tipo]}</span>}
+                    </div>
+                    <div className="p-2">
+                      <div className="truncate text-[13px] font-semibold">{a.nome}</div>
+                      <div className="note truncate">{a.status_ia === "pendente" ? "IA lendo…" : a.doc_tipo ?? (a.tirada_em ? dataBR(a.tirada_em) : tamanhoBR(a.tamanho))}</div>
+                    </div>
+                  </button>
+                  {!selecionando && ver !== "lixeira" && (
+                    <button onClick={() => favoritar(a.id)} aria-pressed={favs[a.id]} aria-label={favs[a.id] ? "Tirar dos favoritos" : "Favoritar"}
+                      className={`absolute top-1.5 right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-[20px] leading-none bg-black/45 backdrop-blur-sm transition-opacity ${favs[a.id] ? "text-yel opacity-100" : "text-white opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"}`}>
+                      {favs[a.id] ? "★" : "☆"}
+                    </button>
+                  )}
+                  {selecionando && <span className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full border-2 pointer-events-none ${marcado ? "bg-teal border-teal" : "bg-bg/70 border-ink"}`} />}
+                </div>
               );
             })}
           </div>
