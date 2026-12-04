@@ -4,7 +4,8 @@ import L from "leaflet";
 import "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
-import { arquivosPorIds, preencherLugares } from "@/app/(studio)/drive/actions";
+import { useRouter } from "next/navigation";
+import { arquivosPorIds, lerGpsAntigas, preencherLugares } from "@/app/(studio)/drive/actions";
 import Visualizador from "./Visualizador";
 import type { ArquivoTela, DadosMapa, PastaTela } from "./DriveTela";
 
@@ -23,6 +24,28 @@ export default function MapaFotos({ dados, pastas, caminhoDe }: { dados: DadosMa
   const [carregando, setCarregando] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
   const [faltam, setFaltam] = useState(dados.temLugar ? dados.semLugar : 0);
+  const router = useRouter();
+  const [busca, setBusca] = useState<{ lidas: number; achadas: number; fim: boolean } | null>(null);
+  async function procurarGps() {
+    let cursor: string | null = null, lidas = 0, achadas = 0;
+    setBusca({ lidas, achadas, fim: false });
+    do {
+      const r: { lidas: number; achadas: number; proximo: string | null } | null = await lerGpsAntigas(cursor).catch(() => null);
+      if (!r) break;
+      lidas += r.lidas; achadas += r.achadas; cursor = r.proximo;
+      setBusca({ lidas, achadas, fim: false });
+    } while (cursor);
+    setBusca({ lidas, achadas, fim: true });
+    router.refresh();
+  }
+  const botaoGps = (
+    <div className="flex items-center gap-3 flex-wrap">
+      <button className="btn-g !min-h-[36px] !py-1 text-sm" disabled={!!busca && !busca.fim} onClick={procurarGps}>
+        {busca && !busca.fim ? `Lendo… ${busca.lidas} fotos, ${busca.achadas} com local` : "Procurar a localização nas fotos já enviadas"}
+      </button>
+      {busca?.fim && <span className="note text-[13px]">{busca.achadas ? `Achei o local de ${busca.achadas} de ${busca.lidas} fotos.` : `Li ${busca.lidas} fotos e nenhuma tinha GPS gravado.`}</span>}
+    </div>
+  );
 
   // monta o mapa uma vez
   useEffect(() => {
@@ -86,8 +109,9 @@ export default function MapaFotos({ dados, pastas, caminhoDe }: { dados: DadosMa
   if (!dados.pontos.length) return (
     <div className="card">
       <div className="card-t">Nenhuma foto com localização ainda</div>
-      <p className="note">O mapa usa o GPS gravado dentro da foto. Fotos tiradas pelo celular com a localização ligada já vêm com ele.</p>
-      <p className="note mt-2">No iPhone, ao escolher fotos pelo navegador, toque em <b>Opções</b> no topo da tela e ligue <b>Localização</b>; sem isso o iOS tira o GPS antes de enviar. Do computador (ou exportando pelo app Fotos com a localização), o GPS vem junto.</p>
+      <p className="note">O mapa usa o GPS gravado dentro da foto. Fotos tiradas pelo celular com a localização ligada já vêm com ele. As fotos que você já subiu ainda não tiveram o GPS lido: toque no botão abaixo (leva uns minutos para centenas de fotos).</p>
+      <div className="mt-3">{botaoGps}</div>
+      <p className="note mt-3">No iPhone, ao escolher fotos pelo navegador, toque em <b>Opções</b> no topo da tela e ligue <b>Localização</b>; sem isso o iOS tira o GPS antes de enviar. Do computador (ou exportando pelo app Fotos com a localização), o GPS vem junto.</p>
     </div>
   );
 
@@ -100,6 +124,7 @@ export default function MapaFotos({ dados, pastas, caminhoDe }: { dados: DadosMa
         {carregando && <span className="note">carregando…</span>}
         <span className="note ml-auto">{dados.pontos.length} fotos com localização</span>
       </div>
+      {botaoGps}
       {!dados.temLugar && <p className="note">Rode a migração <b>0016_drive_lugar.sql</b> no Supabase para as fotos ganharem o nome do lugar (e a busca achar “Ubatuba”, “Lisboa”…).</p>}
       {faltam > 0 && <p className="note">Dando nome aos lugares das fotos antigas… faltam {faltam}. Pode continuar usando; deixe esta aba aberta para ir mais rápido.</p>}
       <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(110px,1fr))]">

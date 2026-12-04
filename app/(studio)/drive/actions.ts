@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { apagarObjeto, linkAssinado } from "@/lib/drive/r2";
+import { apagarObjeto, lerInicio, linkAssinado } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
 import { clienteParaDepois } from "@/lib/agente/escopo";
@@ -214,4 +214,34 @@ export async function arquivosPorIds(ids: string[]): Promise<ArquivoTela[]> {
     const { chave_mini, ...a } = por.get(id)!;
     return { ...a, mini: chave_mini ? await linkAssinado(chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null } as ArquivoTela;
   }));
+}
+
+/** Fotos já enviadas sem GPS gravado no banco: lê o EXIF do original no R2 (só o começo do arquivo),
+ *  em lotes, andando pelo id. Devolve o próximo cursor (null = terminou). */
+export async function lerGpsAntigas(depois: string | null) {
+  const supabase = await supabaseServer();
+  const exifr = (await import("exifr")).default;
+  let q = supabase.from("drive_arquivos").select("id,chave,tirada_em").like("mime", "image/%").is("lat", null).eq("status", "pronto").is("lixeira_em", null).order("id").limit(40);
+  if (depois) q = q.gt("id", uuid.parse(depois));
+  const { data } = await q;
+  const lista = data ?? [];
+  let achadas = 0, i = 0;
+  const ok = (v: unknown) => typeof v === "number" && isFinite(v) && v !== 0;
+  async function trabalhador() {
+    while (i < lista.length) {
+      const a = lista[i++];
+      try {
+        const buf = await lerInicio(a.chave);
+        if (!buf) continue;
+        const [g, e] = await Promise.all([exifr.gps(buf).catch(() => null), a.tirada_em ? null : exifr.parse(buf, { pick: ["DateTimeOriginal", "CreateDate"] }).catch(() => null)]);
+        const mudar: Record<string, unknown> = {};
+        if (ok(g?.latitude) && ok(g?.longitude)) { mudar.lat = g!.latitude; mudar.lng = g!.longitude; achadas++; }
+        const d = e?.DateTimeOriginal ?? e?.CreateDate;
+        if (d instanceof Date && !isNaN(+d)) mudar.tirada_em = d.toISOString();
+        if (Object.keys(mudar).length) await supabase.from("drive_arquivos").update(mudar).eq("id", a.id);
+      } catch (err) { console.error("gps", a.id, err); }
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, trabalhador));
+  return { lidas: lista.length, achadas, proximo: lista.length === 40 ? lista.at(-1)!.id : null };
 }

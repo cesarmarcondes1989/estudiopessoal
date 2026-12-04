@@ -35,3 +35,10 @@ export async function tamanhoObjeto(chave: string): Promise<number | null> {
   const r = await aws.fetch(`${base}/${caminho(chave)}`, { method: "HEAD" });
   return r.ok ? Number(r.headers.get("content-length") ?? 0) : null;
 }
+
+/** Primeiros bytes de um arquivo (para ler o EXIF sem baixar a foto inteira). */
+export async function lerInicio(chave: string, bytes = 512 * 1024): Promise<Uint8Array | null> {
+  const { base, aws } = cfg();
+  const r = await aws.fetch(`${base}/${caminho(chave)}`, { headers: { Range: `bytes=0-${bytes - 1}` } });
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+}

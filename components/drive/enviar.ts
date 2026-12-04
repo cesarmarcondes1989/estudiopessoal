@@ -29,12 +29,17 @@ async function exif(f: File) {
   if (!f.type.startsWith("image/")) return {};
   try {
     const exifr = (await import("exifr")).default;
-    const e = await exifr.parse(f, { gps: true, pick: ["DateTimeOriginal", "CreateDate", "latitude", "longitude"] });
+    // data e GPS em leituras separadas: com "pick", o exifr não calcula latitude/longitude
+    const [e, g] = await Promise.all([
+      exifr.parse(f, { pick: ["DateTimeOriginal", "CreateDate"] }).catch(() => null),
+      exifr.gps(f).catch(() => null),
+    ]);
     const d: Date | undefined = e?.DateTimeOriginal ?? e?.CreateDate;
+    const ok = (v: unknown) => typeof v === "number" && isFinite(v) && v !== 0;
     return {
       tirada_em: d instanceof Date && !isNaN(+d) ? d.toISOString() : null,
-      lat: typeof e?.latitude === "number" ? e.latitude : null,
-      lng: typeof e?.longitude === "number" ? e.longitude : null,
+      lat: ok(g?.latitude) && ok(g?.longitude) ? g!.latitude : null,
+      lng: ok(g?.latitude) && ok(g?.longitude) ? g!.longitude : null,
     };
   } catch { return {}; }
 }
