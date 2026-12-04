@@ -34,6 +34,7 @@ export async function POST(req: Request) {
   fc.forEach((v, d) => (pega(d).fc_repouso = v));
   spo2.forEach((v, d) => (pega(d).spo2_media = v));
   resp.forEach((v, d) => (pega(d).resp_media = v));
+  if (!dias.size && !campo(corpo.sono).trim()) return texto("O campo “sono” chegou vazio. No Atalho, o Combinar Texto tem que vir ANTES do Obter Conteúdo do URL, e o campo sono = Texto Combinado.");
   if (!dias.size) return texto(ignoradas ? `Recebi ${ignoradas} linha(s), mas não entendi as datas. No Atalho, formate Data de Início e Data de Término como ISO 8601.` : "Nada de sono nos últimos dias no Apple Saúde.");
 
   const sb = comoUsuario(db(), uid);
