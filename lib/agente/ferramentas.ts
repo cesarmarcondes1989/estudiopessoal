@@ -226,7 +226,7 @@ const verAtividades: Ferramenta = {
     input_schema: semEntrada,
   },
   async rodar(_i, { supabase }) {
-    const { data: con } = await supabase.from("atv_conexao").select("compartilhar_agente,ultima_sync").maybeSingle();
+    const { data: con } = await supabase.from("atv_conexao").select("*").maybeSingle();
     if (!con) return { aviso: "Strava ainda não conectado (módulo Atividades)." };
     if (con.compartilhar_agente === false) return { aviso: "O César desligou o compartilhamento das Atividades com o agente." };
     const { forma, zonas, planoSemana, FC_MAX_PADRAO } = await import("@/lib/atividades/calc");

@@ -16,7 +16,7 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
   const supabase = await supabaseServer();
   const d180 = new Date(agora() - 200 * 864e5).toISOString();
   const [{ data: con }, { data: cfg }, { data: atvs }, { data: tot }, { data: crises }, { data: amb }] = await Promise.all([
-    supabase.from("atv_conexao").select("nome,foto,ultima_sync,importou_tudo,erro,compartilhar_agente").maybeSingle(),
+    supabase.from("atv_conexao").select("*").maybeSingle(), // "*": funciona antes e depois da migração 0014
     supabase.from("saude_config").select("fc_max,fc_repouso").maybeSingle(),
     supabase.from("atv_atividades").select("id,nome,tipo,inicio,distancia_m,tempo_mov_s,elevacao_m,vel_media,fc_media,fc_max,potencia_norm,trimp,zonas_s").gte("inicio", d180).order("inicio", { ascending: false }).limit(2000),
     supabase.from("atv_atividades").select("tipo,inicio,distancia_m,tempo_mov_s,elevacao_m,vel_media").order("distancia_m", { ascending: false }).limit(5000),
