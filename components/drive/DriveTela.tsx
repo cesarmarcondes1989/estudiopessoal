@@ -120,7 +120,7 @@ export default function DriveTela({ pastas, pastaAtual, arquivos, ver, q, entend
           </div>
           <div className="h-2 bg-bg3 rounded-full mt-2 overflow-hidden"><div className="h-full bg-teal transition-all" style={{ width: `${envio.bytesTotal ? (envio.bytesEnviados / envio.bytesTotal) * 100 : 0}%` }} /></div>
           {envio.atual && envio.feitos < envio.total && <p className="note mt-1 truncate">{envio.atual}</p>}
-          {envio.erros.length > 0 && <p className="note dn mt-1">Não subiram: {envio.erros.slice(0, 5).join(", ")}{envio.erros.length > 5 ? "…" : ""}</p>}
+          {envio.erros.length > 0 && <p className="note dn mt-1">Não subiram: {envio.erros.slice(0, 5).join(", ")}{envio.erros.length > 5 ? "…" : ""}{envio.motivo ? ` (${envio.motivo})` : ""}</p>}
           {envio.feitos >= envio.total && envio.erros.length === 0 && <p className="note up mt-1">Pronto. A IA está lendo as fotos e documentos; a busca fica disponível em alguns segundos.</p>}
         </div>
       )}

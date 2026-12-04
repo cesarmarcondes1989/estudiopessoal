@@ -122,3 +122,9 @@ export async function analisarDeNovo(id: string) {
   after(() => analisarArquivo(comoUsuario(db(), user.id), a));
   pronto();
 }
+
+// Envio que falhou no meio: tira a reserva do índice (o arquivo não chegou ao R2).
+export async function cancelarEnvio(id: string) {
+  const supabase = await supabaseServer();
+  await supabase.from("drive_arquivos").delete().eq("id", uuid.parse(id)).eq("status", "enviando");
+}

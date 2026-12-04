@@ -1,10 +1,10 @@
 "use client";
-import { garantirPastas } from "@/app/(studio)/drive/actions";
+import { cancelarEnvio, garantirPastas } from "@/app/(studio)/drive/actions";
 
 // Upload direto do navegador para o R2: pede links assinados, sobe o arquivo (e uma miniatura
 // JPEG das fotos, usada na grade e pela IA), lê a data/local da foto e avisa o servidor.
 
-export type Progresso = { total: number; feitos: number; bytesTotal: number; bytesEnviados: number; atual: string | null; erros: string[] };
+export type Progresso = { total: number; feitos: number; bytesTotal: number; bytesEnviados: number; atual: string | null; erros: string[]; motivo: string | null };
 const IGNORAR = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._.*)$/i;
 const SIMULTANEOS = 3;
 
@@ -45,15 +45,15 @@ function put(url: string, corpo: Blob, tipo: string, aoAvancar: (n: number) => v
     x.open("PUT", url);
     x.setRequestHeader("Content-Type", tipo || "application/octet-stream");
     x.upload.onprogress = (e) => aoAvancar(e.loaded);
-    x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : falha(new Error(`R2 ${x.status}`)));
-    x.onerror = () => falha(new Error("falha de rede (confira o CORS do bucket)"));
+    x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : falha(new Error(x.status === 403 ? "o R2 recusou a chave (confira R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY e a permissão do token)" : `R2 respondeu ${x.status}`)));
+    x.onerror = () => falha(new Error("o R2 recusou a conexão: confira a regra de CORS do bucket"));
     x.send(corpo);
   });
 }
 
 export async function enviarArquivos(lista: File[], pastaAtual: string | null, aviso: (p: Progresso) => void) {
   const arquivos = lista.filter((f) => !IGNORAR.test(f.webkitRelativePath || f.name));
-  const p: Progresso = { total: arquivos.length, feitos: 0, bytesTotal: arquivos.reduce((s, f) => s + f.size, 0), bytesEnviados: 0, atual: null, erros: [] };
+  const p: Progresso = { total: arquivos.length, feitos: 0, bytesTotal: arquivos.reduce((s, f) => s + f.size, 0), bytesEnviados: 0, atual: null, erros: [], motivo: null };
   const atualizar = () => aviso({ ...p, erros: [...p.erros] });
   atualizar();
 
@@ -68,6 +68,7 @@ export async function enviarArquivos(lista: File[], pastaAtual: string | null, a
     while (i < arquivos.length) {
       const k = i++, f = arquivos[k];
       p.atual = f.webkitRelativePath || f.name; atualizar();
+      let reservado: string | null = null;
       try {
         const [mini, meta] = await Promise.all([miniatura(f), exif(f)]);
         const r = await fetch("/api/drive/upload", {
@@ -76,6 +77,7 @@ export async function enviarArquivos(lista: File[], pastaAtual: string | null, a
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.erro);
+        reservado = d.id;
         await put(d.url, f, f.type, (n) => { enviados.set(f, n); p.bytesEnviados = [...enviados.values()].reduce((s, x) => s + x, 0); atualizar(); });
         if (mini && d.url_mini) await put(d.url_mini, mini.blob, "image/jpeg", () => {});
         const c = await fetch("/api/drive/concluir", {
@@ -86,6 +88,8 @@ export async function enviarArquivos(lista: File[], pastaAtual: string | null, a
       } catch (e) {
         console.error("upload", f.name, e);
         p.erros.push(f.name);
+        p.motivo ??= (e as Error).message;
+        if (reservado) cancelarEnvio(reservado).catch(() => {});
       } finally {
         enviados.set(f, f.size);
         p.bytesEnviados = [...enviados.values()].reduce((s, x) => s + x, 0);

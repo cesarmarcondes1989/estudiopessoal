@@ -16,7 +16,7 @@ No bucket → **Settings** → **CORS policy** → **Add CORS policy** e cole:
   {
     "AllowedOrigins": ["https://estudiopessoal.vercel.app"],
     "AllowedMethods": ["GET", "PUT", "HEAD"],
-    "AllowedHeaders": ["content-type"],
+    "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3600
   }
