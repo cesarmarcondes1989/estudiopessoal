@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import Head from "@/components/Head";
+import AtalhoFotos from "@/components/drive/AtalhoFotos";
 import DriveTela, { type ArquivoTela, type PastaTela } from "@/components/drive/DriveTela";
 import { supabaseServer } from "@/lib/supabase/server";
 import { linkAssinado, r2Configurado } from "@/lib/drive/r2";
@@ -81,6 +83,9 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
     const semLugar = temLugar ? (await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).not("lat", "is", null).is("lugar", null).is("lixeira_em", null)).count ?? 0 : 0;
     mapa = { pontos: pts, semLugar, temLugar };
   }
+  // fotos do iPhone que terminaram de subir: termina o processamento (miniatura, data, GPS, IA)
+  const { count: doIphone } = await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).eq("status", "enviando").like("chave", "%/iphone/%");
+  if (doIphone && configurado) after(async () => { const { finalizarIphone } = await import("@/lib/drive/iphone"); await finalizarIphone(supabase, 50_000).catch((e) => console.error("iphone:", e)); });
   const { data: uso } = await supabase.from("drive_uso").select("arquivos,bytes").maybeSingle();
 
   return (
@@ -91,6 +96,7 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
           Falta configurar o armazenamento: crie o bucket no Cloudflare R2 e coloque <b>R2_ACCOUNT_ID</b>, <b>R2_ACCESS_KEY_ID</b>, <b>R2_SECRET_ACCESS_KEY</b> e <b>R2_BUCKET</b> na Vercel.
         </div>
       )}
+      {ver === "tudo" && !q && !pastaId && <AtalhoFotos />}
       <DriveTela key={`${pastaId}|${ver}|${q}`} pastas={pastas} pastaAtual={pastaId} arquivos={arquivos} ver={ver} q={q} entendido={entendido} podeSubir={configurado} mapa={mapa} />
     </>
   );

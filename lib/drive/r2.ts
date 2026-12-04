@@ -42,3 +42,15 @@ export async function lerInicio(chave: string, bytes = 512 * 1024): Promise<Uint
   const r = await aws.fetch(`${base}/${caminho(chave)}`, { headers: { Range: `bytes=0-${bytes - 1}` } });
   return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
 }
+
+export async function baixarObjeto(chave: string): Promise<Uint8Array | null> {
+  const { base, aws } = cfg();
+  const r = await aws.fetch(`${base}/${caminho(chave)}`);
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+}
+
+export async function gravarObjeto(chave: string, corpo: Uint8Array, tipo: string) {
+  const { base, aws } = cfg();
+  const r = await aws.fetch(`${base}/${caminho(chave)}`, { method: "PUT", body: corpo as unknown as BodyInit, headers: { "Content-Type": tipo } });
+  if (!r.ok) throw new Error(`R2 recusou gravar (${r.status})`);
+}
