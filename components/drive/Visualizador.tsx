@@ -3,6 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { analisarDeNovo, apagarDeVez, editarArquivo, lixeira } from "@/app/(studio)/drive/actions";
 import type { ArquivoTela, PastaTela } from "./DriveTela";
+import TarefasDoArquivo from "./TarefasDoArquivo";
 import { tamanhoBR, tipoDe } from "@/lib/drive/comum";
 
 const lista = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -64,6 +65,8 @@ export default function Visualizador({ arquivo: a, pastas, caminhoDe, anterior, 
           <span className="note flex-1 truncate">{caminhoDe(a.pasta_id)}</span>
           <button className="btn-g !min-h-[36px] !py-1" onClick={fechar} aria-label="Fechar">✕</button>
         </div>
+
+        {!a.lixeira_em && <TarefasDoArquivo arquivoId={a.id} />}
 
         <label className="lbl">Nome</label>
         <input className="in mb-3" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={250} />

@@ -6,7 +6,7 @@ import Recentes from "@/components/Recentes";
 import { supabaseServer } from "@/lib/supabase/server";
 import { brlCurto } from "@/lib/fmt";
 import { MODULOS } from "@/lib/modules";
-import { CAMPOS_TAREFA, hojeSP, normalizar } from "@/lib/tarefas";
+import { hojeSP, listarTarefas, normalizar } from "@/lib/tarefas";
 import Propostas from "@/components/agente/Propostas";
 
 function saudacao() {
@@ -17,8 +17,8 @@ function saudacao() {
 export default async function Inicio() {
   const supabase = await supabaseServer();
   const [{ data: tarefas }, { data: caps }, { data: hist }, { data: brief }, { data: props }] = await Promise.all([
-    supabase.from("tarefas").select(CAMPOS_TAREFA).eq("concluida", false)
-      .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false }).limit(30),
+    listarTarefas((campos) => supabase.from("tarefas").select(campos).eq("concluida", false)
+      .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false }).limit(30)),
     supabase.from("capturas").select("id,texto,destino,criado_em").order("criado_em", { ascending: false }).limit(5),
     supabase.from("pat_historico").select("mes,liquido,fixo").order("mes", { ascending: false }).limit(2),
     supabase.from("ag_briefings").select("texto").eq("dia", hojeSP()).maybeSingle(),
@@ -27,7 +27,8 @@ export default async function Inicio() {
   const tot = hist?.[0] ? Number(hist[0].liquido) + Number(hist[0].fixo) : null;
   const ant = hist?.[1] ? Number(hist[1].liquido) + Number(hist[1].fixo) : null;
   const hoje = hojeSP();
-  const paraHoje = (tarefas ?? []).filter((t) => t.prazo && t.prazo <= hoje).length;
+  const lista = ((tarefas ?? []) as unknown as Record<string, unknown>[]).map(normalizar);
+  const paraHoje = lista.filter((t) => t.prazo && t.prazo <= hoje).length;
   const prontos = MODULOS.filter((m) => m.pronto).length;
 
   return (
@@ -41,7 +42,7 @@ export default async function Inicio() {
       </div>
       <Captura />
       <div className="grid gap-3.5 mt-3.5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="card"><div className="card-t">Tarefas <small><Link href="/tarefas" className="hover:text-ink">ver todas</Link></small></div><ListaTarefas tarefas={(tarefas ?? []).map(normalizar)} /></div>
+        <div className="card"><div className="card-t">Tarefas <small><Link href="/tarefas" className="hover:text-ink">ver todas</Link></small></div><ListaTarefas tarefas={lista} /></div>
         <div className="grid gap-3.5 content-start">
           <Recentes itens={caps ?? []} />
           <div className="card" style={{ borderColor: "var(--color-yel)" }}>

@@ -61,6 +61,7 @@ export default function ListaTarefas({ tarefas, mostrarFeitas = false }: { taref
                   {t.notas && <span className="block note truncate max-w-[52ch]">{t.notas}</span>}
                 </button>
                 {t.prioridade === 1 && !t.concluida && <span className="tag dn">alta</span>}
+                {t.anexos > 0 && <span className="tag" title={`${t.anexos} anexo(s)`}>📎 {t.anexos}</span>}
                 {t.subtarefas.length > 0 && <span className={`tag ${feitas === t.subtarefas.length ? "up" : ""}`}>☑ {feitas}/{t.subtarefas.length}</span>}
                 {q && <span className={`note ${g === "Atrasadas" ? "dn" : ""}`}>{q}</span>}
                 <span className="val tag">{t.modulo}</span>

@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { AlteracaoTarefa, CAMPOS_TAREFA, DadosTarefa, hojeSP, normalizar } from "@/lib/tarefas";
+import { AlteracaoTarefa, CAMPOS_TAREFA_BASE, DadosTarefa, hojeSP, normalizar } from "@/lib/tarefas";
 import { mesesDeLiberdade } from "@/lib/liberdade";
 import { indicadores } from "@/lib/patrimonio";
 import { stageLabel } from "@/lib/vagas/constants";
@@ -27,7 +27,7 @@ const verTarefas: Ferramenta = {
   },
   async rodar(_i, { supabase }) {
     const desde = new Date(Date.now() - 14 * 864e5).toISOString();
-    const { data, error } = await supabase.from("tarefas").select(CAMPOS_TAREFA + ",criado_em,concluida_em")
+    const { data, error } = await supabase.from("tarefas").select(CAMPOS_TAREFA_BASE + ",criado_em,concluida_em")
       .or(`concluida.eq.false,concluida_em.gte.${desde}`).order("prazo", { ascending: true, nullsFirst: false }).limit(150);
     if (error) throw new Error(error.message);
     const hoje = hojeSP();

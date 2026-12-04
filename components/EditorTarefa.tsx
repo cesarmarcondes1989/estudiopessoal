@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { apagarTarefa, salvarTarefa } from "@/app/actions";
 import { DESTINOS } from "@/lib/modules";
 import type { Subtarefa, Tarefa } from "@/lib/tarefas";
+import AnexosTarefa from "./AnexosTarefa";
 
 // Janela para criar ou editar uma tarefa com todos os detalhes.
 export default function EditorTarefa({ tarefa, aoFechar }: { tarefa: Tarefa | null; aoFechar: () => void }) {
@@ -109,6 +110,8 @@ export default function EditorTarefa({ tarefa, aoFechar }: { tarefa: Tarefa | nu
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addItem(); } }} />
           <button type="button" className="btn-g" onClick={addItem}>Adicionar</button>
         </div>
+
+        {tarefa && <AnexosTarefa tarefaId={tarefa.id} />}
 
         {erro && <p className="note dn mb-2">{erro}</p>}
         <div className="flex gap-2 flex-wrap">

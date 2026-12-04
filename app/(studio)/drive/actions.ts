@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { apagarObjeto } from "@/lib/drive/r2";
+import { apagarObjeto, linkAssinado } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
 import { clienteParaDepois } from "@/lib/agente/escopo";
@@ -127,4 +127,55 @@ export async function analisarDeNovo(id: string) {
 export async function cancelarEnvio(id: string) {
   const supabase = await supabaseServer();
   await supabase.from("drive_arquivos").delete().eq("id", uuid.parse(id)).eq("status", "enviando");
+}
+
+// ── Anexos: arquivos do Drive ligados a tarefas ──
+export type TarefaCurta = { id: number; titulo: string; prazo: string | null; concluida: boolean };
+
+/** Para o visualizador: as tarefas ligadas a este arquivo e as 3 últimas criadas e abertas. */
+export async function tarefasDoArquivo(arquivoId: string) {
+  const supabase = await supabaseServer();
+  const [{ data: links }, { data: recentes }] = await Promise.all([
+    supabase.from("tarefa_arquivos").select("tarefas(id,titulo,prazo,concluida)").eq("arquivo_id", uuid.parse(arquivoId)),
+    supabase.from("tarefas").select("id,titulo,prazo,concluida").eq("concluida", false).order("criado_em", { ascending: false }).limit(3),
+  ]);
+  const vinculadas = (links ?? []).map((l) => (Array.isArray(l.tarefas) ? l.tarefas[0] : l.tarefas) as TarefaCurta | null).filter((t): t is TarefaCurta => !!t);
+  return { vinculadas, recentes: (recentes ?? []) as TarefaCurta[] };
+}
+
+export async function buscarTarefas(q: string) {
+  const supabase = await supabaseServer();
+  const termo = z.string().trim().max(100).parse(q).replace(/[%_,()]/g, " ");
+  if (!termo) return [] as TarefaCurta[];
+  const { data } = await supabase.from("tarefas").select("id,titulo,prazo,concluida").ilike("titulo", `%${termo}%`)
+    .order("concluida").order("criado_em", { ascending: false }).limit(10);
+  return (data ?? []) as TarefaCurta[];
+}
+
+export async function vincularTarefa(arquivoId: string, tarefaId: number, ligar: boolean) {
+  const supabase = await supabaseServer();
+  const a = uuid.parse(arquivoId), t = z.number().int().parse(tarefaId);
+  if (ligar) {
+    // só liga o que é seu (as duas pontas passam pelo RLS)
+    const [{ data: arq }, { data: tar }] = await Promise.all([
+      supabase.from("drive_arquivos").select("id").eq("id", a).maybeSingle(),
+      supabase.from("tarefas").select("id").eq("id", t).maybeSingle(),
+    ]);
+    if (!arq || !tar) throw new Error("Arquivo ou tarefa não encontrados.");
+    const { error } = await supabase.from("tarefa_arquivos").upsert({ arquivo_id: a, tarefa_id: t }, { onConflict: "tarefa_id,arquivo_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase.from("tarefa_arquivos").delete().eq("arquivo_id", a).eq("tarefa_id", t);
+    if (error) throw new Error(error.message);
+  }
+  revalidatePath("/", "layout");
+}
+
+/** Para o editor de tarefa: os arquivos anexados, com miniatura. */
+export async function anexosDaTarefa(tarefaId: number) {
+  const supabase = await supabaseServer();
+  const { data } = await supabase.from("tarefa_arquivos").select("drive_arquivos(id,nome,mime,chave_mini,lixeira_em)").eq("tarefa_id", z.number().int().parse(tarefaId)).order("criado_em");
+  const arqs = (data ?? []).map((l) => (Array.isArray(l.drive_arquivos) ? l.drive_arquivos[0] : l.drive_arquivos) as { id: string; nome: string; mime: string; chave_mini: string | null; lixeira_em: string | null } | null)
+    .filter((a): a is NonNullable<typeof a> => !!a && !a.lixeira_em);
+  return Promise.all(arqs.map(async (a) => ({ id: a.id, nome: a.nome, mime: a.mime, mini: a.chave_mini ? await linkAssinado(a.chave_mini, "GET", 3600, { tipo: "image/jpeg" }) : null })));
 }

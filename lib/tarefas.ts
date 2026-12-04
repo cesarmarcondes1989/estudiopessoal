@@ -13,8 +13,17 @@ export type Tarefa = {
   hora: string | null;
   concluida: boolean;
   subtarefas: Subtarefa[];
+  anexos: number;              // arquivos do Drive ligados à tarefa
 };
-export const CAMPOS_TAREFA = "id,titulo,notas,modulo,prioridade,prazo,hora,concluida,subtarefas";
+export const CAMPOS_TAREFA_BASE = "id,titulo,notas,modulo,prioridade,prazo,hora,concluida,subtarefas";
+export const CAMPOS_TAREFA = CAMPOS_TAREFA_BASE + ",anexos:tarefa_arquivos(count)";
+
+/** Lista tarefas com a contagem de anexos; se a tabela de anexos ainda não existe (migração 0011
+ *  não rodada), cai para a lista sem anexos em vez de mostrar tudo vazio. */
+export async function listarTarefas<Q extends { data: unknown; error: unknown }>(montar: (campos: string) => PromiseLike<Q>) {
+  const r = await montar(CAMPOS_TAREFA);
+  return r.error ? await montar(CAMPOS_TAREFA_BASE) : r;
+}
 
 const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "data no formato aaaa-mm-dd");
 const hora = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "hora no formato HH:MM");
@@ -38,5 +47,6 @@ export function normalizar(t: Record<string, unknown>): Tarefa {
   return {
     ...(t as Tarefa),
     subtarefas: Array.isArray(t.subtarefas) ? (t.subtarefas as Subtarefa[]) : [],
+    anexos: Array.isArray(t.anexos) ? Number((t.anexos[0] as { count?: number })?.count ?? 0) : Number(t.anexos ?? 0),
   };
 }

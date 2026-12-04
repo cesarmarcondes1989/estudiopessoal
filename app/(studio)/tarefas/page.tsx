@@ -3,7 +3,7 @@ import Captura from "@/components/Captura";
 import ListaTarefas, { NovaTarefa } from "@/components/ListaTarefas";
 import Recentes from "@/components/Recentes";
 import { supabaseServer } from "@/lib/supabase/server";
-import { CAMPOS_TAREFA, normalizar } from "@/lib/tarefas";
+import { listarTarefas, normalizar } from "@/lib/tarefas";
 
 // tarefas concluídas nos últimos 7 dias continuam visíveis
 const semanaPassada = () => new Date(Date.now() - 7 * 864e5).toISOString();
@@ -11,12 +11,12 @@ const semanaPassada = () => new Date(Date.now() - 7 * 864e5).toISOString();
 export default async function Tarefas() {
   const supabase = await supabaseServer();
   const [{ data: tarefas }, { data: caps }] = await Promise.all([
-    supabase.from("tarefas").select(CAMPOS_TAREFA)
+    listarTarefas((campos) => supabase.from("tarefas").select(campos)
       .or(`concluida.eq.false,concluida_em.gte.${semanaPassada()}`)
-      .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false }),
+      .order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false })),
     supabase.from("capturas").select("id,texto,destino,criado_em").order("criado_em", { ascending: false }).limit(8),
   ]);
-  const lista = (tarefas ?? []).map(normalizar);
+  const lista = ((tarefas ?? []) as unknown as Record<string, unknown>[]).map(normalizar);
   const abertas = lista.filter((t) => !t.concluida).length;
   return (
     <>
