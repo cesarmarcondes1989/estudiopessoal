@@ -165,6 +165,29 @@ const verAnotacoes: Ferramenta = {
   },
 };
 
+const verDrive: Ferramenta = {
+  def: {
+    name: "ver_drive",
+    description: "Drive do César: documentos com vencimento (apólices, contratos, boletos) nos próximos 60 dias ou vencidos, quanto espaço usa e, se você passar 'busca', os arquivos que combinam (nome, descrição feita pela IA, etiquetas, pessoas).",
+    input_schema: { type: "object", properties: { busca: { type: "string", description: "palavras para procurar (opcional)" } } },
+  },
+  async rodar(input, { supabase }) {
+    const busca = typeof (input as { busca?: unknown })?.busca === "string" ? (input as { busca: string }).busca.trim() : "";
+    const limite = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+    const [venc, uso, achados] = await Promise.all([
+      supabase.from("drive_arquivos").select("nome,doc_tipo,vencimento,descricao").is("lixeira_em", null).not("vencimento", "is", null).lte("vencimento", limite).order("vencimento").limit(30),
+      supabase.from("drive_uso").select("arquivos,bytes").maybeSingle(),
+      busca ? supabase.from("drive_arquivos").select("nome,mime,descricao,tags,pessoas,doc_tipo,tirada_em").is("lixeira_em", null)
+        .textSearch("busca", busca.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), { config: "portuguese", type: "websearch" }).limit(20) : Promise.resolve({ data: null }),
+    ]);
+    return {
+      vencimentos: (venc.data ?? []).map((d) => ({ arquivo: d.nome, tipo: d.doc_tipo, vence: d.vencimento, resumo: d.descricao?.slice(0, 200) ?? null })),
+      uso: uso.data ? { arquivos: uso.data.arquivos, gb: Math.round((Number(uso.data.bytes) / 1024 ** 3) * 100) / 100 } : null,
+      resultados: achados.data ?? undefined,
+    };
+  },
+};
+
 // ── Propostas (nada muda até o César aprovar) ──
 
 const camposTarefa = {
@@ -235,4 +258,4 @@ const proporConcluir: Ferramenta = {
   },
 };
 
-export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, proporCriar, proporAtualizar, proporConcluir];
+export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, proporCriar, proporAtualizar, proporConcluir];

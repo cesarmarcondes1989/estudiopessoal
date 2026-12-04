@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 export type Fala = { papel: "voce" | "agente"; texto: string; ferramentas: string[] };
 const ROTULOS: Record<string, string> = {
   ver_tarefas: "Tarefas", ver_patrimonio: "Patrimônio", ver_vagas: "Vagas", ver_criacao: "Criação",
-  ver_mentimeter: "Mentimeter", ver_anotacoes: "Anotações",
+  ver_mentimeter: "Mentimeter", ver_anotacoes: "Anotações", ver_drive: "Drive",
   propor_criar_tarefa: "Proposta", propor_atualizar_tarefa: "Proposta", propor_concluir_tarefa: "Proposta",
 };
 const SUGESTOES = [

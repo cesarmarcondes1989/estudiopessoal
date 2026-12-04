@@ -8,7 +8,7 @@ import { hojeSP } from "@/lib/tarefas";
 export const MODELO = "claude-opus-5-5";
 type Msg = Anthropic.Beta.BetaMessageParam;
 
-const SISTEMA = `Você é o agente supervisor do Estúdio Pessoal, o app onde o César organiza patrimônio, tarefas, busca de emprego (Vagas), apresentações (Mentimeter) e criação com IA (vídeos, imagens, 3D).
+const SISTEMA = `Você é o agente supervisor do Estúdio Pessoal, o app onde o César organiza patrimônio, tarefas, busca de emprego (Vagas), apresentações (Mentimeter), criação com IA (vídeos, imagens, 3D) e um Drive com fotos e documentos.
 
 Seu trabalho:
 - Responder perguntas sobre qualquer módulo consultando os dados antes de afirmar algo. Cada ferramenta ver_* é o especialista de um módulo; chame as que forem relevantes (várias de uma vez, se precisar).
@@ -26,6 +26,7 @@ Como escrever:
 export const PEDIDO_BRIEFING = `Faça o briefing de hoje. Consulte todos os módulos e me traga, em no máximo 8 linhas:
 - o que vence hoje ou está atrasado;
 - o que mudou ou pede atenção no patrimônio, nas vagas e na criação (gastos, falhas);
+- documentos do Drive que vencem nos próximos 30 dias (se não houver tarefa para isso, proponha uma);
 - uma sugestão de foco para o dia.
 Se encontrar ações concretas (tarefa que falta, prazo que precisa mudar, tarefa que já parece feita), registre como propostas. No máximo 3 propostas, só as que valem a pena.`;
 

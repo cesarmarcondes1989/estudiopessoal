@@ -20,6 +20,7 @@ export const MODULOS: Modulo[] = [
   { id: "imagem", nome: "Imagens", grupo: "Criar", cor: "#f39c4a", href: "/imagem", pronto: true, origem: "estudio-ia", resumo: "Texto ou referência vira imagem." },
   { id: "3d", nome: "Modelos 3D", grupo: "Criar", cor: "#a17ef0", href: "/3d", pronto: true, origem: "estudio-ia", resumo: "Foto ou texto vira .glb com textura." },
   { id: "biblioteca", nome: "Biblioteca", grupo: "Criar", cor: "#9aa5cf", href: "/biblioteca", pronto: true, resumo: "Tudo o que você gerou, num só lugar." },
+  { id: "drive", nome: "Drive", grupo: "Ferramentas", cor: "#4fc1c6", href: "/drive", pronto: true, resumo: "Fotos e documentos com busca por IA." },
   { id: "pdf", nome: "PDF", grupo: "Ferramentas", cor: "#5fd39a", href: "/pdf", pronto: true, origem: "pdfcompressor", resumo: "Comprimir, separar, juntar e imagens → PDF." },
   { id: "vagas", nome: "Vagas", grupo: "Carreira", cor: "#4fc1c6", href: "/vagas", pronto: true, origem: "vagascesar", resumo: "Busca com IA, CV sob medida e quadro de candidaturas." },
 ];
