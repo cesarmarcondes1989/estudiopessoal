@@ -25,7 +25,7 @@ export default async function Saude() {
     supabase.from("saude_sintomas").select("id,quando,tipo,intensidade,usou_remedio,notas").gte("quando", desde(120)).order("quando", { ascending: false }).limit(1000),
     supabase.from("saude_remedios").select("id,quando,nome,dose,motivo").gte("quando", desde(30)).order("quando", { ascending: false }).limit(300),
     supabase.from("saude_ambiente").select("dia,cidade,temp_min,temp_max,umidade,pm25,pm10,ozonio").gte("dia", desde(120).slice(0, 10)).order("dia", { ascending: false }),
-    supabase.from("saude_sono").select("dia,horas,fc_repouso,spo2_media,resp_media").gte("dia", desde(14).slice(0, 10)).order("dia", { ascending: false }),
+    supabase.from("saude_sono").select("*").gte("dia", desde(30).slice(0, 10)).order("dia", { ascending: false }),
     supabase.from("atv_atividades").select("inicio,trimp,zonas_s").gte("inicio", desde(120)).limit(2000),
   ]);
   const refeicoes = (ref.data ?? []) as Refeicao[], sintomas = (sint.data ?? []) as Sintoma[];
@@ -50,7 +50,7 @@ export default async function Saude() {
       <SaudeTela
         config={{ cidade: cfg?.cidade ?? null, temLocal: cfg?.lat != null, remedios: (cfg?.remedios as { nome: string; dose?: string }[]) ?? [], fc_max: cfg?.fc_max ?? null, fc_repouso: cfg?.fc_repouso ?? null }}
         refeicoes={recentes} sintomas={sintomas.filter((s) => s.quando >= desde(7))} remedios={((rem.data ?? []) as Remedio[]).filter((r) => r.quando >= desde(7))}
-        ambiente={ambiente.slice(0, 8)} sono={(sono.data ?? []) as Sono[]} fotos={fotos} suspeitos={suspeitos} podeFoto={r2Configurado()} />
+        ambiente={ambiente.slice(0, 8)} sono={(sono.data ?? []) as Sono[]} crises={sintomas.filter((x) => x.tipo === "asma").map((x) => x.quando)} fotos={fotos} suspeitos={suspeitos} podeFoto={r2Configurado()} />
       <AtalhoApple temChave={!!chave} usadoEm={chave?.usado_em ?? null} ultimaNoite={ultimaNoite} />
     </>
   );

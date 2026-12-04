@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { apagarRegistro, definirLocal, registrarRefeicao, registrarRemedio, registrarSintoma, salvarPerfilSaude } from "@/app/(studio)/saude/actions";
 import { alternarIaPasta, garantirPastas } from "@/app/(studio)/drive/actions";
 import { miniatura, put } from "@/components/drive/enviar";
+import SonoCard from "./SonoCard";
 import { nomeCategoria, SINTOMAS, type Ambiente, type Refeicao, type Remedio, type Sintoma, type Sono } from "@/lib/saude/comum";
 import type { Suspeito } from "@/lib/saude/cruzamento";
 
@@ -33,8 +34,8 @@ async function subirFoto(f: File): Promise<string> {
   return d.id;
 }
 
-export default function SaudeTela({ config, refeicoes, sintomas, remedios, ambiente, sono, fotos, suspeitos, podeFoto }: {
-  config: Config; refeicoes: Refeicao[]; sintomas: Sintoma[]; remedios: Remedio[]; ambiente: Ambiente[]; sono: Sono[];
+export default function SaudeTela({ config, refeicoes, sintomas, remedios, ambiente, sono, crises, fotos, suspeitos, podeFoto }: {
+  config: Config; refeicoes: Refeicao[]; sintomas: Sintoma[]; remedios: Remedio[]; ambiente: Ambiente[]; sono: Sono[]; crises: string[];
   fotos: Record<string, string>; suspeitos: Cruzamento; podeFoto: boolean;
 }) {
   const router = useRouter();
@@ -70,6 +71,8 @@ export default function SaudeTela({ config, refeicoes, sintomas, remedios, ambie
         {painel === "sintoma" && <FormSintoma pend={pend} enviar={(dados) => agir(() => registrarSintoma(dados), "Registrado. Melhoras!")} />}
         {painel === "remedio" && <FormRemedio meus={config.remedios} pend={pend} enviar={(dados) => agir(() => registrarRemedio(dados), "Remédio registrado.")} />}
         {msg && <p className={`note ${/registrad|Melhoras/.test(msg) ? "up" : "dn"}`}>{msg}</p>}
+
+        <SonoCard noites={sono.map((z) => ({ ...z, horas: z.horas == null ? null : Number(z.horas) }))} crises={crises} />
 
         <div className="card">
           <div className="card-t">Últimos 7 dias</div>

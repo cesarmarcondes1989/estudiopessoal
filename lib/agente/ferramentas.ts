@@ -210,7 +210,7 @@ const verFilmes: Ferramenta = {
 const verSaude: Ferramenta = {
   def: {
     name: "ver_saude",
-    description: "Saúde do César (ele tem asma): refeições, crises/sintomas e remédios dos últimos 14 dias, clima e qualidade do ar, sono, e os 'suspeitos' (alimentos e condições do ar que mais aparecem antes das crises). Não dê diagnóstico; sugira levar os achados ao médico.",
+    description: "Saúde do César (ele tem asma): refeições, crises/sintomas e remédios dos últimos 14 dias, clima e qualidade do ar, sono do Apple Watch (horas, fases, nota de qualidade 0-100 com motivos e resumo da semana), e os 'suspeitos' (alimentos e condições do ar que mais aparecem antes das crises). Não dê diagnóstico; sugira levar os achados ao médico.",
     input_schema: semEntrada,
   },
   async rodar(_i, { supabase }) {
@@ -231,7 +231,11 @@ const verSaude: Ferramenta = {
       sintomas_14d: (sint.data ?? []).filter((r) => r.quando >= d14),
       remedios_14d: rem.data ?? [],
       ambiente_7d: (amb.data ?? []).slice(0, 7),
-      sono_14d: sono.data ?? [],
+      sono_14d: await (async () => {
+        const { avaliarNoite, resumoSono } = await import("@/lib/saude/qualidade");
+        const noites = (sono.data ?? []).map((z) => ({ ...z, horas: z.horas == null ? null : Number(z.horas) }));
+        return { resumo: resumoSono(noites), noites: noites.map((n) => { const a = avaliarNoite(n); return { dia: n.dia, horas: n.horas, profundo_min: n.profundo_min, rem_min: n.rem_min, acordado_min: n.acordado_min, deitou: n.deitou, acordou: n.acordou, spo2: n.spo2_media, nota: a?.nota, qualidade: a?.rotulo, motivos: a?.motivos }; }) };
+      })(),
       suspeitos: [...s.alimentos, ...s.ambiente].map((x) => ({ o_que: x.nome, crise_em: `${x.comSintoma}/${x.vezes}`, vezes_mais_que_o_normal: Math.round(x.vezesMais * 10) / 10, confianca: x.confianca })),
       base: { refeicoes: s.refeicoes, crises: s.crises, dias_com_ar: s.dias },
     };

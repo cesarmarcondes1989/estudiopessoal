@@ -37,4 +37,5 @@ export type Refeicao = { id: number; quando: string; descricao: string; itens: {
 export type Sintoma = { id: number; quando: string; tipo: string; intensidade: number; usou_remedio: boolean; notas: string | null };
 export type Remedio = { id: number; quando: string; nome: string; dose: string | null; motivo: string | null };
 export type Ambiente = { dia: string; cidade: string | null; temp_min: number | null; temp_max: number | null; umidade: number | null; pm25: number | null; pm10: number | null; ozonio: number | null };
-export type Sono = { dia: string; horas: number | null; fc_repouso: number | null; spo2_media: number | null; resp_media: number | null };
+export type Sono = { dia: string; horas: number | null; fc_repouso: number | null; spo2_media: number | null; resp_media: number | null;
+  deitou?: string | null; acordou?: string | null; leve_min?: number | null; profundo_min?: number | null; rem_min?: number | null; acordado_min?: number | null };
