@@ -220,7 +220,7 @@ const verSaude: Ferramenta = {
       supabase.from("saude_sintomas").select("quando,tipo,intensidade,usou_remedio,notas").gte("quando", d120).order("quando", { ascending: false }).limit(500),
       supabase.from("saude_remedios").select("quando,nome,dose").gte("quando", d14).order("quando", { ascending: false }).limit(100),
       supabase.from("saude_ambiente").select("dia,temp_min,temp_max,umidade,pm25").gte("dia", d120.slice(0, 10)).order("dia", { ascending: false }),
-      supabase.from("saude_sono").select("dia,horas,spo2_media,resp_media").gte("dia", d14.slice(0, 10)).order("dia", { ascending: false }),
+      supabase.from("saude_sono").select("*").gte("dia", d14.slice(0, 10)).order("dia", { ascending: false }),
       supabase.from("atv_atividades").select("inicio,trimp,zonas_s").gte("inicio", d120).limit(2000),
     ]);
     const num = (a: Record<string, unknown>) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === "string" && k !== "dia" && !isNaN(Number(v)) ? Number(v) : v]));

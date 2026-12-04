@@ -1,5 +1,6 @@
 import Head from "@/components/Head";
 import SaudeTela from "@/components/saude/SaudeTela";
+import AtalhoApple from "@/components/saude/AtalhoApple";
 import { supabaseServer } from "@/lib/supabase/server";
 import { linkAssinado, r2Configurado } from "@/lib/drive/r2";
 import { atualizarAmbiente } from "@/lib/saude/ambiente";
@@ -31,6 +32,9 @@ export default async function Saude() {
   const ambiente = ((amb.data ?? []) as Ambiente[]).map((a) => ({ ...a, temp_min: a.temp_min == null ? null : Number(a.temp_min), temp_max: a.temp_max == null ? null : Number(a.temp_max), umidade: a.umidade == null ? null : Number(a.umidade), pm25: a.pm25 == null ? null : Number(a.pm25), pm10: a.pm10 == null ? null : Number(a.pm10), ozonio: a.ozonio == null ? null : Number(a.ozonio) }));
   const suspeitos = cruzar(refeicoes, sintomas, ambiente, undefined, (trn.data ?? []).map((t) => ({ ...t, trimp: t.trimp == null ? null : Number(t.trimp) })));
 
+  const { data: chave } = await supabase.from("ep_tokens").select("usado_em").eq("escopo", "saude").maybeSingle();
+  const ultimaNoite = ((sono.data ?? []) as Sono[]).find((s) => s.horas != null)?.dia ?? null;
+
   // fotos das refeições dos últimos 7 dias
   const recentes = refeicoes.filter((r) => r.quando >= desde(7));
   const ids = recentes.map((r) => r.arquivo_id).filter((x): x is string => !!x);
@@ -47,6 +51,7 @@ export default async function Saude() {
         config={{ cidade: cfg?.cidade ?? null, temLocal: cfg?.lat != null, remedios: (cfg?.remedios as { nome: string; dose?: string }[]) ?? [], fc_max: cfg?.fc_max ?? null, fc_repouso: cfg?.fc_repouso ?? null }}
         refeicoes={recentes} sintomas={sintomas.filter((s) => s.quando >= desde(7))} remedios={((rem.data ?? []) as Remedio[]).filter((r) => r.quando >= desde(7))}
         ambiente={ambiente.slice(0, 8)} sono={(sono.data ?? []) as Sono[]} fotos={fotos} suspeitos={suspeitos} podeFoto={r2Configurado()} />
+      <AtalhoApple temChave={!!chave} usadoEm={chave?.usado_em ?? null} ultimaNoite={ultimaNoite} />
     </>
   );
 }

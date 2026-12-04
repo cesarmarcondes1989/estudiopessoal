@@ -83,3 +83,21 @@ export async function salvarPerfilSaude(dados: unknown) {
   if (error) throw new Error(error.message);
   pronto();
 }
+
+/** Chave do Atalho do iPhone (Apple Saúde → Estúdio). Gerar de novo invalida a anterior. */
+export async function gerarChaveAtalho() {
+  const { novaChave, hashChave } = await import("@/lib/estudio/tokens");
+  const supabase = await supabaseServer();
+  await supabase.from("ep_tokens").delete().eq("escopo", "saude");
+  const chave = novaChave();
+  const { error } = await supabase.from("ep_tokens").insert({ nome: "Atalho do iPhone (Apple Saúde)", escopo: "saude", hash: await hashChave(chave) });
+  if (error) return { ok: false as const, erro: error.message.includes("ep_tokens") ? "Rode a migração 0017_atalho_sono.sql no Supabase." : error.message };
+  pronto();
+  return { ok: true as const, chave };
+}
+
+export async function apagarChaveAtalho() {
+  const supabase = await supabaseServer();
+  await supabase.from("ep_tokens").delete().eq("escopo", "saude");
+  pronto();
+}
