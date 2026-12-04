@@ -50,20 +50,37 @@ export async function indicadores() {
   const get = async (url: string) => {
     try { const r = await fetch(url, { next: { revalidate: 3600 } }); return r.ok ? await r.json() : null; } catch { return null; }
   };
-  const [selic, moedas, ibov] = await Promise.all([
+  const [selic, moedas, ibov, usdYahoo, eurYahoo] = await Promise.all([
     get("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json"),
     get("https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL"),
     ibovespa(),
+    yahoo("BRL=X"),
+    yahoo("EURBRL=X"),
   ]);
+  // dólar: AwesomeAPI → Yahoo → PTAX do Banco Central (último dia útil)
+  let dolar = moedas?.USDBRL?.bid ? Number(moedas.USDBRL.bid) : usdYahoo?.preco ?? null;
+  let dolarVar = moedas?.USDBRL?.pctChange != null ? Number(moedas.USDBRL.pctChange) : usdYahoo?.variacao ?? null;
+  if (!dolar) {
+    const ptax = await get("https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/2?formato=json");
+    const v = (ptax ?? []).map((x: { valor: string }) => Number(String(x.valor).replace(",", ".")));
+    if (v.length) { dolar = v.at(-1); dolarVar = v.length > 1 ? (v[1] / v[0] - 1) * 100 : null; }
+  }
   return {
-    dolarVar: moedas?.USDBRL?.pctChange != null ? Number(moedas.USDBRL.pctChange) : null,
-    ibov,
+    dolarVar, ibov,
     selic: selic?.[0]?.valor ? Number(String(selic[0].valor).replace(",", ".")) : null,
-    dolar: moedas?.USDBRL?.bid ? Number(moedas.USDBRL.bid) : null,
-    euro: moedas?.EURBRL?.bid ? Number(moedas.EURBRL.bid) : null,
+    dolar,
+    euro: moedas?.EURBRL?.bid ? Number(moedas.EURBRL.bid) : eurYahoo?.preco ?? null,
   };
 }
 
+
+async function yahoo(simbolo: string): Promise<{ preco: number; variacao: number | null } | null> {
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?range=5d&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0" }, next: { revalidate: 900 } });
+    const m = r.ok ? (await r.json())?.chart?.result?.[0]?.meta : null;
+    return m?.regularMarketPrice ? { preco: m.regularMarketPrice, variacao: m.chartPreviousClose ? (m.regularMarketPrice / m.chartPreviousClose - 1) * 100 : null } : null;
+  } catch { return null; }
+}
 
 // Ibovespa (pontos e variação do dia). Yahoo Finance; brapi como reserva. Atualiza a cada 15 min.
 async function ibovespa(): Promise<{ pontos: number; variacao: number | null } | null> {
