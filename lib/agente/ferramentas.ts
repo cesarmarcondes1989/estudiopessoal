@@ -188,6 +188,25 @@ const verDrive: Ferramenta = {
   },
 };
 
+const verFilmes: Ferramenta = {
+  def: {
+    name: "ver_filmes",
+    description: "Filmes do César: vídeos montados com as fotos do Drive (pedido, título, quantas fotos, duração, se o MP4 já foi gerado). Para um filme novo, sugira que ele peça na tela Filmes.",
+    input_schema: semEntrada,
+  },
+  async rodar(_i, { supabase }) {
+    const { data, error } = await supabase.from("filme_projetos").select("pedido,formato,roteiro,status,arquivo_id,criado_em").order("criado_em", { ascending: false }).limit(15);
+    if (error) return { aviso: "Módulo Filmes ainda sem tabela (migração 0015)." };
+    return {
+      filmes: (data ?? []).map((f) => {
+        const r = f.roteiro as { titulo?: string; cenas?: { tipo: string; segundos: number }[] } | null;
+        return { pedido: f.pedido, titulo: r?.titulo ?? null, formato: f.formato, status: f.status, fotos: r?.cenas?.filter((c) => c.tipo === "foto").length ?? 0,
+          segundos: r?.cenas ? Math.round(5 + r.cenas.reduce((t, c) => t + c.segundos, 0)) : null, mp4_no_drive: !!f.arquivo_id, criado_em: f.criado_em.slice(0, 10) };
+      }),
+    };
+  },
+};
+
 const verSaude: Ferramenta = {
   def: {
     name: "ver_saude",
@@ -327,4 +346,4 @@ const proporConcluir: Ferramenta = {
   },
 };
 
-export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, verSaude, verAtividades, proporCriar, proporAtualizar, proporConcluir];
+export const FERRAMENTAS = [verTarefas, verPatrimonio, verVagas, verCriacao, verMentimeter, verAnotacoes, verDrive, verFilmes, verSaude, verAtividades, proporCriar, proporAtualizar, proporConcluir];

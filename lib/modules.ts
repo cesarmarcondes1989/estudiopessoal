@@ -19,6 +19,7 @@ export const MODULOS: Modulo[] = [
   { id: "patrimonio", nome: "Patrimônio", grupo: "Visão", cor: "#f7e463", href: "/patrimonio", pronto: true, resumo: "Evolução, previsão até a meta e fechamento do mês." },
   { id: "mentimeter", nome: "Mentimeter", grupo: "Criar", cor: "#3b4fd8", href: "/mentimeter", pronto: true, origem: "mentimeter", resumo: "Apresentações com votação ao vivo pelo celular." },
   { id: "video", nome: "Vídeos", grupo: "Criar", cor: "#e8452c", href: "/video", pronto: true, origem: "estudio-ia", resumo: "Tema → roteiro → cenas com juiz → trilha → MP4." },
+  { id: "filmes", nome: "Filmes", grupo: "Criar", cor: "#ff7a9c", href: "/filmes", pronto: true, resumo: "Uma frase vira vídeo com as suas fotos do Drive (Remotion)." },
   { id: "imagem", nome: "Imagens", grupo: "Criar", cor: "#f39c4a", href: "/imagem", pronto: true, origem: "estudio-ia", resumo: "Texto ou referência vira imagem." },
   { id: "3d", nome: "Modelos 3D", grupo: "Criar", cor: "#a17ef0", href: "/3d", pronto: true, origem: "estudio-ia", resumo: "Foto ou texto vira .glb com textura." },
   { id: "biblioteca", nome: "Biblioteca", grupo: "Criar", cor: "#9aa5cf", href: "/biblioteca", pronto: true, resumo: "Tudo o que você gerou, num só lugar." },
