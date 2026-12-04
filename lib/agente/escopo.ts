@@ -18,3 +18,9 @@ export function comoUsuario(admin: SupabaseClient, userId: string): SupabaseClie
     },
   } as unknown as SupabaseClient;
 }
+
+/** Cliente para trabalho depois da resposta (after): chave do servidor presa ao usuário quando
+ *  ela existe; senão, a própria sessão do usuário (vale enquanto o login estiver ativo). */
+export function clienteParaDepois(sessao: SupabaseClient, userId: string, admin: () => SupabaseClient): SupabaseClient {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY ? comoUsuario(admin(), userId) : sessao;
+}

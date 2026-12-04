@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { tamanhoObjeto } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
-import { comoUsuario } from "@/lib/agente/escopo";
+import { clienteParaDepois } from "@/lib/agente/escopo";
 
 export const maxDuration = 120; // a análise da IA roda depois da resposta, dentro deste tempo
 
@@ -44,6 +44,6 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
 
   // depois da resposta, sem depender da sessão: chave do servidor, presa ao usuário
-  if (vaiPraIa) after(() => analisarArquivo(comoUsuario(db(), user.id), { ...a, chave_mini: mini, tamanho: tam }));
+  if (vaiPraIa) after(() => analisarArquivo(clienteParaDepois(supabase, user.id, db), { ...a, chave_mini: mini, tamanho: tam }));
   return NextResponse.json({ ok: true, ia: vaiPraIa });
 }

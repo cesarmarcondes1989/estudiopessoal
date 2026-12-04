@@ -7,6 +7,9 @@ const FASE: Record<string, string> = {
   video: "Fase 3", imagem: "Fase 3", "3d": "Fase 3", biblioteca: "Fase 3", agente: "Fase 4",
 };
 
+// só os módulos listados; qualquer outro endereço (ex.: /favicon.ico) é 404 direto
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return MODULOS.filter((m) => !m.pronto).map((m) => ({ modulo: m.id }));
 }

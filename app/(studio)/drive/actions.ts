@@ -6,7 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { apagarObjeto } from "@/lib/drive/r2";
 import { analisarArquivo, iaSuporta } from "@/lib/drive/ia";
 import { db } from "@/lib/estudio/supabase";
-import { comoUsuario } from "@/lib/agente/escopo";
+import { clienteParaDepois } from "@/lib/agente/escopo";
 
 const pronto = () => revalidatePath("/drive", "layout");
 const uuid = z.string().uuid();
@@ -119,7 +119,7 @@ export async function analisarDeNovo(id: string) {
   const { data: a } = await supabase.from("drive_arquivos").select("id,nome,mime,chave,chave_mini,tamanho").eq("id", uuid.parse(id)).single();
   if (!a || !iaSuporta(a)) throw new Error("Este tipo de arquivo não passa pela IA.");
   await supabase.from("drive_arquivos").update({ status_ia: "pendente" }).eq("id", a.id);
-  after(() => analisarArquivo(comoUsuario(db(), user.id), a));
+  after(() => analisarArquivo(clienteParaDepois(supabase, user.id, db), a));
   pronto();
 }
 

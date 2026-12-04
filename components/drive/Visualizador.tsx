@@ -22,6 +22,8 @@ export default function Visualizador({ arquivo: a, pastas, caminhoDe, anterior, 
   const [venc, setVenc] = useState(a.vencimento ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const tipo = tipoDe(a.mime, a.nome);
+  // "IA lendo…" há mais de 3 minutos: algo travou, deixa pedir de novo
+  const [travado] = useState(() => a.status_ia === "pendente" && Date.now() - new Date(a.criado_em).getTime() > 3 * 60_000);
   const src = `/api/drive/arquivo/${a.id}`;
   const mudou = nome !== a.nome || descricao !== (a.descricao ?? "") || tags !== a.tags.join(", ") || pessoas !== a.pessoas.join(", ") || venc !== (a.vencimento ?? "");
 
@@ -97,7 +99,7 @@ export default function Visualizador({ arquivo: a, pastas, caminhoDe, anterior, 
 
         <div className="flex gap-2 flex-wrap">
           <a className="btn-g" href={`${src}?baixar=1`}>Baixar</a>
-          {(tipo === "foto" || a.mime === "application/pdf") && a.status_ia !== "pendente" && (
+          {(tipo === "foto" || a.mime === "application/pdf") && (a.status_ia !== "pendente" || travado) && (
             <button className="btn-g" disabled={pend} onClick={() => agir(() => analisarDeNovo(a.id), "A IA vai ler de novo.")}>Ler de novo com IA</button>
           )}
           {a.lixeira_em ? (<>
