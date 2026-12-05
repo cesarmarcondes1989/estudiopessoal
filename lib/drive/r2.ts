@@ -50,7 +50,8 @@ export async function baixarObjeto(chave: string): Promise<Uint8Array | null> {
 }
 
 export async function gravarObjeto(chave: string, corpo: Uint8Array, tipo: string) {
-  const { base, aws } = cfg();
-  const r = await aws.fetch(`${base}/${caminho(chave)}`, { method: "PUT", body: corpo as unknown as BodyInit, headers: { "Content-Type": tipo } });
+  // link assinado + fetch comum: o corpo vai inteiro, com Content-Length (o R2 exige; sem ele responde 411)
+  const url = await linkAssinado(chave, "PUT", 600);
+  const r = await fetch(url, { method: "PUT", body: Buffer.from(corpo), headers: { "Content-Type": tipo, "Content-Length": String(corpo.byteLength) } });
   if (!r.ok) throw new Error(`R2 recusou gravar (${r.status})`);
 }
