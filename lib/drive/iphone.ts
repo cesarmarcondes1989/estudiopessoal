@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { baixarObjeto, gravarObjeto, lerInicio, linkAssinado, tamanhoObjeto } from "./r2";
+import { apagarObjeto, baixarObjeto, gravarObjeto, lerInicio, linkAssinado, tamanhoObjeto } from "./r2";
 import { nomeSeguro } from "./comum";
 import { analisarArquivo, iaSuporta } from "./ia";
 import { preencherLugar } from "./lugar";
@@ -27,6 +27,36 @@ function farejar(b: Uint8Array): { mime: string; ext: string } | null {
   return null;
 }
 
+// O Atalhos manda a data por extenso ("4 de dez. de 2026 às 19:37") ou em ISO; entende os dois.
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+export function lerData(txt: string | null | undefined): string | null {
+  if (!txt) return null;
+  const t = txt.trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t) && !isNaN(Date.parse(t))) return new Date(Date.parse(t)).toISOString();
+  const m = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/(\d{1,2})\s+de\s+([a-z]{3})[a-z]*\.?\s+de\s+(\d{4})(?:[^\d]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    const mes = MESES.indexOf(m[2]);
+    if (mes >= 0) {
+      const iso = `${m[3]}-${String(mes + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}T${(m[4] ?? "12").padStart(2, "0")}:${m[5] ?? "00"}:${m[6] ?? "00"}-03:00`;
+      if (!isNaN(Date.parse(iso))) return new Date(Date.parse(iso)).toISOString();
+    }
+  }
+  const d = new Date(t.replace(/\s+at\s+/i, " "));
+  return isNaN(+d) ? null : d.toISOString();
+}
+
+/** Cópias da mesma foto (mesmo nome na pasta do iPhone): fica a primeira, as outras saem do R2 e do índice. */
+export async function limparDuplicadas(sb: SupabaseClient) {
+  const { data } = await sb.from("drive_arquivos").select("id,nome,chave,chave_mini,criado_em").like("chave", "%/iphone/%").order("criado_em").limit(5000);
+  const vistos = new Set<string>(), sobram: { id: string; chave: string; chave_mini: string | null }[] = [];
+  for (const a of data ?? []) { if (vistos.has(a.nome)) sobram.push(a); else vistos.add(a.nome); }
+  for (const a of sobram) {
+    await Promise.all([apagarObjeto(a.chave).catch(() => {}), a.chave_mini ? apagarObjeto(a.chave_mini).catch(() => {}) : null]);
+    await sb.from("drive_arquivos").delete().eq("id", a.id);
+  }
+  return sobram.length;
+}
+
 async function pastaIphone(sb: SupabaseClient) {
   const { data } = await sb.from("drive_pastas").select("id").eq("nome", PASTA_IPHONE).is("pai_id", null).limit(1).maybeSingle();
   if (data) return data.id as string;
@@ -46,11 +76,13 @@ export async function desde(sb: SupabaseClient) {
 /** Reserva o arquivo e devolve o link para o iPhone subir o original (vale 1 h). */
 export async function reservar(sb: SupabaseClient, uid: string, d: { nome: string; data?: string | null }) {
   const nome = d.nome.trim().slice(0, 200) || "foto.heic";
-  const tirada = d.data && !isNaN(Date.parse(d.data)) ? new Date(Date.parse(d.data)).toISOString() : null;
-  // a mesma foto de novo (Atalho rodou duas vezes): sobrescreve o mesmo objeto
-  if (tirada) {
-    const { data: ja } = await sb.from("drive_arquivos").select("chave").like("chave", "%/iphone/%").eq("nome", nome).eq("tirada_em", tirada).limit(1).maybeSingle();
-    if (ja) return linkAssinado(ja.chave, "PUT", 3600);
+  const tirada = lerData(d.data);
+  // a mesma foto de novo (nome igual, ex.: IMG_4124): sobrescreve o mesmo arquivo em vez de duplicar
+  const base = nome.replace(/\.\w{2,5}$/, "");
+  const { data: ja } = await sb.from("drive_arquivos").select("id,chave,tirada_em").like("chave", "%/iphone/%").or(`nome.eq.${JSON.stringify(nome)},nome.like.${JSON.stringify(base + ".%")}`).limit(1).maybeSingle();
+  if (ja) {
+    if (!ja.tirada_em && tirada) await sb.from("drive_arquivos").update({ tirada_em: tirada }).eq("id", ja.id);
+    return linkAssinado(ja.chave, "PUT", 3600);
   }
   const id = crypto.randomUUID();
   const chave = `${uid}/iphone/${id}/${nomeSeguro(nome)}`;

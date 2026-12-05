@@ -85,7 +85,14 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
   }
   // fotos do iPhone que terminaram de subir: termina o processamento (miniatura, data, GPS, IA)
   const { count: doIphone } = await supabase.from("drive_arquivos").select("id", { count: "exact", head: true }).eq("status", "enviando").like("chave", "%/iphone/%");
-  if (doIphone && configurado) after(async () => { const { finalizarIphone } = await import("@/lib/drive/iphone"); await finalizarIphone(supabase, 50_000).catch((e) => console.error("iphone:", e)); });
+  // limpa cópias da mesma foto do iPhone (envios repetidos antes da correção) e termina as pendentes
+  const { data: nomesIphone } = await supabase.from("drive_arquivos").select("nome").like("chave", "%/iphone/%").limit(5000);
+  const temDuplicada = new Set((nomesIphone ?? []).map((x) => x.nome)).size < (nomesIphone ?? []).length;
+  if ((doIphone || temDuplicada) && configurado) after(async () => {
+    const { finalizarIphone, limparDuplicadas } = await import("@/lib/drive/iphone");
+    if (temDuplicada) await limparDuplicadas(supabase).catch((e) => console.error("duplicadas:", e));
+    if (doIphone) await finalizarIphone(supabase, 50_000).catch((e) => console.error("iphone:", e));
+  });
   const { data: uso } = await supabase.from("drive_uso").select("arquivos,bytes").maybeSingle();
 
   return (
